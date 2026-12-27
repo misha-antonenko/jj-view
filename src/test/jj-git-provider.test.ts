@@ -183,7 +183,7 @@ describe.each([{ colocate: true }, { colocate: false }])('JjGitProvider (colocat
         await expect(repository.getObjectDetails(repo.getCommitId('main'), 'missing.txt')).rejects.toThrow(
             "File 'missing.txt' does not exist",
         );
-        await expect(repository.getBranch('missing')).rejects.toThrow("Branch 'missing' does not exist");
+        await expect(repository.getBranch('missing')).rejects.toThrow("No such branch: 'missing'");
     });
 
     test('a conflicted bookmark is an error', async () => {

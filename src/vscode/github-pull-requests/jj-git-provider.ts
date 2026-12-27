@@ -9,9 +9,9 @@ import type { JjRepositoryManager } from '../../core/jj-repository-manager';
 import { toError } from '../../utils/error-utils';
 import type { LoggerChannel } from '../../utils/output-channel';
 import { isGitColocated, isGitExtensionActive } from '../git-colocation';
-import type { GitProvider, GitRepositoryReads } from './git-provider-types';
-import { JjGitRepository } from './jj-git-repository';
-import { unsupportedGitOperations } from './unsupported-git-operations';
+import { createGitRepository } from './create-git-repository';
+import type { GitProvider, GitRepository } from './git-provider-types';
+import type { JjGitRepository } from './jj-git-repository';
 
 /**
  * Provides the open, Git-backed jj repositories as Git repositories.
@@ -21,8 +21,8 @@ import { unsupportedGitOperations } from './unsupported-git-operations';
  */
 export class JjGitProvider implements GitProvider, vscode.Disposable {
     readonly state = 'initialized';
-    private readonly opened = new vscode.EventEmitter<GitRepositoryReads>();
-    private readonly closed = new vscode.EventEmitter<GitRepositoryReads>();
+    private readonly opened = new vscode.EventEmitter<GitRepository>();
+    private readonly closed = new vscode.EventEmitter<GitRepository>();
     readonly onDidOpenRepository = this.opened.event;
     readonly onDidCloseRepository = this.closed.event;
     private readonly provided = new Map<JjRepository, JjGitRepository>();
@@ -38,7 +38,7 @@ export class JjGitProvider implements GitProvider, vscode.Disposable {
         ];
     }
 
-    get repositories(): GitRepositoryReads[] {
+    get repositories(): GitRepository[] {
         return [...this.provided.values()];
     }
 
@@ -69,7 +69,7 @@ export class JjGitProvider implements GitProvider, vscode.Disposable {
                 );
                 return;
             }
-            const provided = Object.assign(new JjGitRepository(repository, this.logger), unsupportedGitOperations);
+            const provided = createGitRepository(repository, this.logger);
             await provided.refresh();
             if (this.provided.has(repository) || !this.repositoryManager.repositories.includes(repository)) {
                 provided.dispose();

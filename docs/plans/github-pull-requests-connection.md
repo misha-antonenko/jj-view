@@ -28,8 +28,25 @@ extending only JJ View's review comments (no parity).
 | `HEAD` branch name | that bookmark; the tracked one, then the first by name, if there are several |
 | detached `HEAD` | `@-`, if no ancestor is bookmarked or several unrelated ones are nearest |
 | uncommitted changes | the difference between `HEAD` and `@` |
+| `checkout <branch>` | `jj new <bookmark>`; the current change stays intact |
+| `checkout <file>`, `clean` | restore the files in `@` from `HEAD`; `jj undo` brings them back |
+| `fetch` | `jj git fetch` of that branch, then the changes above `HEAD` are rebased onto its bookmark if that moved |
+| `pull` | `fetch` of the upstream, then the bookmark advances; diverged bookmarks are an error |
+| `push` | `jj git push` of that bookmark; a different name on the remote is an error |
+| `branch -d` | `jj bookmark forget`, which is local; `jj bookmark delete` would delete the remote branch on the next push |
+| upstream | the pushed bookmark of the same name, else `branch.<name>.remote` and `.merge` |
 
 A pull request with several commits is therefore not active while `@` is one of its earlier commits.
+
+If several bookmarks are on the nearest commit, the one checked out last through the GitHub extension is `HEAD`.
+This is not remembered across window reloads.
+
+## Decisions by the user
+
+- Checkout creates a change with `jj new` on the pull request's bookmark.
+- Only actions started by the user fetch. The GitHub extension's background check calls `fetch(remote, branch)` with the
+  upstream of `HEAD` in its short form; that call does nothing. Creating a pull request makes the same call for the
+  current branch, so the count of unpushed commits is relative to the last fetch.
 
 ## Conditions
 
@@ -45,16 +62,17 @@ A pull request with several commits is therefore not active while `@` is one of 
   - [x] The GitHub extension 0.132.2 accepts the provider and looks up the pull request of the bookmark (signed out)
   - [x] Live check against GitHub with versions 0.132.2 and 0.188.0; the comment was posted with 0.132.2
 - [ ] Checkout, fetch, pull, push, branch creation and deletion
-- [ ] Images in diffs, commit log, branch lists
-- [ ] Avoid showing the same comments twice (JJ View shows review threads as well)
+- [x] Images in diffs, commit log, branch lists
+- [ ] Avoid showing the same comments twice: document `jj-view.codeForge.enableComments`
 - [ ] README: setup and limitations
+
+## Limitations
+
+- `commit`, `merge`, `rebase`, `apply` and `blame` stay unsupported, so the GitHub extension cannot commit, update a
+  branch with conflicts locally, or apply suggestions from the description page.
+- A fork's branch is checked out as a bookmark with another name (`pr/<owner>/<number>`). jj cannot push it back.
 
 ## Limitations of the GitHub extension
 
 In a fork it looks for the pull request of a branch only in the parent repository. A pull request inside the fork becomes
 active only through `branch.<name>.github-pr-owner-number`, which the extension writes when it checks the pull request out.
-
-## Open points
-
-- `fetch`: the GitHub extension fetches in the background. `jj git fetch` also moves tracked bookmarks and can abandon
-  commits, unlike `git fetch`. Until this is decided `fetch` is unsupported.

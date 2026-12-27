@@ -4,32 +4,37 @@
  */
 
 import * as vscode from 'vscode';
-import { GitObjectStore, type GitStoreFileChange } from '../../core/git-object-store';
+import type { GitConfiguration, GitConfigurationEntry } from '../../core/git-configuration';
+import type { GitObjectStore } from '../../core/git-object-store';
 import type { JjRepository } from '../../core/jj-repository';
+import { detectMimetype } from '../../core/mimetype';
 import { CoalescingQueue } from '../../utils/coalescing-queue';
 import { toError } from '../../utils/error-utils';
 import type { LoggerChannel } from '../../utils/output-channel';
-import {
-    type GitBranch,
-    type GitChange,
-    GitChangeStatus,
-    type GitCommit,
-    type GitConfigEntry,
-    type GitObjectDetails,
-    type GitRemote,
-    type GitRepositoryReads,
-    type GitRepositoryState,
+import { toGitChange } from './git-changes';
+import type {
+    GitBranch,
+    GitBranchQuery,
+    GitChange,
+    GitCommit,
+    GitLogOptions,
+    GitObjectDetails,
+    GitRefQuery,
+    GitRemote,
+    GitRepositoryReads,
+    GitRepositoryState,
 } from './git-provider-types';
-import { JjBranches } from './jj-branches';
+import type { JjBranches } from './jj-branches';
+import { listBranches } from './list-branches';
 
-const CHANGE_STATUSES: Record<string, GitChangeStatus> = {
-    A: GitChangeStatus.IndexAdded,
-    C: GitChangeStatus.IndexCopied,
-    D: GitChangeStatus.Deleted,
-    M: GitChangeStatus.Modified,
-    R: GitChangeStatus.IndexRenamed,
-    T: GitChangeStatus.TypeChanged,
-};
+const DEFAULT_LOG_LENGTH = 32;
+
+/** The parts of a jj repository's backing Git repository, all of the same repository. */
+export interface GitBackend {
+    readonly store: GitObjectStore;
+    readonly configuration: GitConfiguration;
+    readonly branches: JjBranches;
+}
 
 /**
  * A jj repository in the form of a Git repository.
@@ -43,8 +48,6 @@ export class JjGitRepository implements GitRepositoryReads, vscode.Disposable {
     readonly inputBox = { value: '' };
     readonly ui: GitRepositoryReads['ui'];
 
-    private readonly store: GitObjectStore;
-    private readonly branches: JjBranches;
     private readonly stateChanged = new vscode.EventEmitter<void>();
     private readonly selectionChanged = new vscode.EventEmitter<void>();
     private readonly refreshes = new CoalescingQueue(() => this.loadState());
@@ -54,11 +57,10 @@ export class JjGitRepository implements GitRepositoryReads, vscode.Disposable {
 
     constructor(
         private readonly repository: JjRepository,
+        private readonly backend: GitBackend,
         logger: LoggerChannel,
     ) {
         this.rootUri = vscode.Uri.file(repository.rootUri.fsPath);
-        this.store = new GitObjectStore(repository.jj);
-        this.branches = new JjBranches(repository.jj, this.store);
         this.ui = { selected: true, onDidChange: this.selectionChanged.event };
         this.currentState = this.createState(undefined, [], []);
         this.subscription = repository.onDidStatusChange(() => {
@@ -80,15 +82,13 @@ export class JjGitRepository implements GitRepositoryReads, vscode.Disposable {
         await this.refresh();
     }
 
-    getConfigs(): Promise<GitConfigEntry[]> {
-        return this.store.listConfig();
+    getConfigs(): Promise<GitConfigurationEntry[]> {
+        return this.backend.configuration.list();
     }
 
     /** Resolves to an empty string if `key` is not set. */
     async getConfig(key: string): Promise<string> {
-        const entries = await this.store.listConfig();
-        const normalizedKey = normalizeConfigKey(key);
-        return entries.findLast((entry) => entry.key === normalizedKey)?.value ?? '';
+        return (await this.backend.configuration.read(key)) ?? '';
     }
 
     getGlobalConfig(key: string): Promise<string> {
@@ -96,36 +96,59 @@ export class JjGitRepository implements GitRepositoryReads, vscode.Disposable {
     }
 
     async setConfig(key: string, value: string): Promise<string> {
-        await this.store.setConfig(key, value);
+        await this.backend.configuration.write(key, value);
         return value;
     }
 
-    getObjectDetails(treeish: string, path: string): Promise<GitObjectDetails> {
-        return this.store.describeFile(treeish, path);
+    async getObjectDetails(treeish: string, path: string): Promise<GitObjectDetails> {
+        return this.backend.store.describeFile(await this.backend.branches.resolveRevision(treeish), path);
     }
 
-    show(ref: string, path: string): Promise<string> {
-        return this.store.readFile(ref, path);
+    async show(ref: string, path: string): Promise<string> {
+        return this.backend.store.readFile(await this.backend.branches.resolveRevision(ref), path);
     }
 
-    getCommit(ref: string): Promise<GitCommit> {
-        return this.store.readCommit(ref);
+    async buffer(ref: string, path: string): Promise<Buffer> {
+        const { object } = await this.getObjectDetails(ref, path);
+        return Buffer.from(await this.backend.store.readBlob(object));
     }
 
-    getMergeBase(ref1: string, ref2: string): Promise<string | undefined> {
-        return this.store.findMergeBase(ref1, ref2);
+    async detectObjectType(object: string): Promise<{ mimetype: string }> {
+        return { mimetype: detectMimetype(await this.backend.store.readBlob(object)) };
+    }
+
+    async getCommit(ref: string): Promise<GitCommit> {
+        return this.backend.store.readCommit(await this.backend.branches.resolveRevision(ref));
+    }
+
+    async log({ range = 'HEAD', maxEntries = DEFAULT_LOG_LENGTH, path }: GitLogOptions = {}): Promise<GitCommit[]> {
+        return this.backend.store.listCommits(await this.backend.branches.resolveRange(range), maxEntries, path);
+    }
+
+    async getMergeBase(ref1: string, ref2: string): Promise<string | undefined> {
+        const { branches, store } = this.backend;
+        const [commit1, commit2] = await Promise.all([ref1, ref2].map((ref) => branches.resolveRevision(ref)));
+        return store.findMergeBase(commit1, commit2);
     }
 
     getBranch(name: string): Promise<GitBranch> {
-        return this.branches.getBranch(name);
+        return this.backend.branches.getBranch(name);
+    }
+
+    getBranches(query: GitBranchQuery): Promise<GitBranch[]> {
+        return listBranches(this.repository.jj, query);
+    }
+
+    getRefs(query: GitRefQuery): Promise<GitBranch[]> {
+        return listBranches(this.repository.jj, query);
     }
 
     hashObject(data: string): Promise<string> {
-        return this.store.writeBlob(data);
+        return this.backend.store.writeBlob(data);
     }
 
     diffBlobs(object1: string, object2: string): Promise<string> {
-        return this.store.diff([object1, object2]);
+        return this.backend.store.diff([object1, object2]);
     }
 
     diffWithHEAD(): Promise<GitChange[]>;
@@ -140,14 +163,14 @@ export class JjGitRepository implements GitRepositoryReads, vscode.Disposable {
 
     diffWith(ref: string): Promise<GitChange[]>;
     diffWith(ref: string, path: string): Promise<string>;
-    diffWith(ref: string, path?: string): Promise<GitChange[] | string> {
-        return this.diffRange([ref, this.workingCopyCommit], path);
+    async diffWith(ref: string, path?: string): Promise<GitChange[] | string> {
+        return this.diffRange([await this.backend.branches.resolveRevision(ref), this.workingCopyCommit], path);
     }
 
     diffBetween(ref1: string, ref2: string): Promise<GitChange[]>;
     diffBetween(ref1: string, ref2: string, path: string): Promise<string>;
-    diffBetween(ref1: string, ref2: string, path?: string): Promise<GitChange[] | string> {
-        return this.diffRange([`${ref1}...${ref2}`], path);
+    async diffBetween(ref1: string, ref2: string, path?: string): Promise<GitChange[] | string> {
+        return this.diffRange([await this.backend.branches.resolveRange(`${ref1}...${ref2}`)], path);
     }
 
     dispose(): void {
@@ -160,7 +183,7 @@ export class JjGitRepository implements GitRepositoryReads, vscode.Disposable {
         const { jj } = this.repository;
         const [[workingCopy], head, remotes] = await Promise.all([
             jj.getLog({ revision: '@', omitChanges: true }),
-            this.branches.getHead(),
+            this.backend.branches.getHead(),
             jj.getGitRemotes(),
         ]);
         const changes = await this.listChanges([head.commit ?? workingCopy.commit_id, workingCopy.commit_id]);
@@ -191,26 +214,10 @@ export class JjGitRepository implements GitRepositoryReads, vscode.Disposable {
     }
 
     private diffRange(range: readonly string[], path: string | undefined): Promise<GitChange[] | string> {
-        return path === undefined ? this.listChanges(range) : this.store.diff(range, path);
+        return path === undefined ? this.listChanges(range) : this.backend.store.diff(range, path);
     }
 
     private async listChanges(range: readonly string[]): Promise<GitChange[]> {
-        return (await this.store.listChanges(range)).map((change) => this.toGitChange(change));
+        return (await this.backend.store.listChanges(range)).map((change) => toGitChange(this.rootUri, change));
     }
-
-    private toGitChange({ status, path, renamedPath }: GitStoreFileChange): GitChange {
-        const gitStatus = CHANGE_STATUSES[status];
-        if (gitStatus === undefined) {
-            throw new Error(`Git reported an unknown status '${status}' for '${path}'`);
-        }
-        const originalUri = vscode.Uri.joinPath(this.rootUri, path);
-        const renameUri = renamedPath === undefined ? undefined : vscode.Uri.joinPath(this.rootUri, renamedPath);
-        return { status: gitStatus, originalUri, renameUri, uri: renameUri ?? originalUri };
-    }
-}
-
-function normalizeConfigKey(key: string): string {
-    const first = key.indexOf('.');
-    const last = key.lastIndexOf('.');
-    return key.slice(0, first).toLowerCase() + key.slice(first, last) + key.slice(last).toLowerCase();
 }
