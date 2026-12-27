@@ -1,5 +1,7 @@
 # How to Contribute
 
+Throwaway line for a connection check.
+
 We would love to accept your patches and contributions to this project.
 
 ## Before you begin
