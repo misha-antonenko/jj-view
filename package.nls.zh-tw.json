@@ -36,6 +36,7 @@
     "config.suppressGitColocationWarning.description": "隱藏在共存存放庫中停用內建 Git 擴充功能的警告。",
     "config.binaryPath.description": "'jj' 執行檔的選用絕對路徑。若為空，擴充功能將在 PATH 中搜尋。",
     "config.workspacesLocation.description": "建立新工作區的目錄。相對路徑將相對於主存放庫根目錄解析。",
+    "config.showCurrentLineBlame.description": "控制是否在目前行的結尾顯示引入該行的變更的作者、時間和描述。",
     "config.openDiffOnClick.description": "控制點擊變更時是否開啟差異編輯器；否則將開啟一般編輯器。",
     "config.editableMutableDiffs.description": "預設以可編輯模式開啟非工作複本可變提交的差異。停用時，差異將以唯讀模式開啟，並可切換為可編輯。",
     "config.autoRepositoryDetection.description": "控制是否自動偵測 jj 存放庫。true：遞迴掃描工作區資料夾及其所有子資料夾；false：僅檢查工作區根目錄；subFolders：掃描直接子資料夾；openEditors：僅在開啟檔案時依需求註冊。",

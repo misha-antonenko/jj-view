@@ -36,6 +36,7 @@
     "config.suppressGitColocationWarning.description": "Warnung zum Deaktivieren der integrierten Git-Erweiterung in kollokierten Repositories unterdrücken.",
     "config.binaryPath.description": "Optionaler absoluter Pfad zur „jj“-Programmdatei. Wenn leer, sucht die Erweiterung im PATH danach.",
     "config.workspacesLocation.description": "Verzeichnis, in dem neue Arbeitsbereiche erstellt werden. Relative Pfade werden relativ zum Haupt-Repository-Stammverzeichnis aufgelöst.",
+    "config.showCurrentLineBlame.description": "Steuert, ob Autor, Alter und Beschreibung der Änderung, die die aktuelle Zeile eingeführt hat, am Ende dieser Zeile angezeigt werden.",
     "config.openDiffOnClick.description": "Steuert, ob beim Klicken auf eine Änderung der Diff-Editor geöffnet wird. Andernfalls wird der reguläre Editor geöffnet.",
     "config.editableMutableDiffs.description": "Diffs für veränderliche Commits außerhalb der Arbeitskopie standardmäßig bearbeitbar öffnen. Wenn deaktiviert, werden Diffs schreibgeschützt geöffnet und können auf bearbeitbar umgeschaltet werden.",
     "config.autoRepositoryDetection.description": "Steuert die automatische Erkennung von jj-Repositories. true: Durchsucht Arbeitsbereichsordner und alle Unterordner rekursiv; false: Prüft nur Arbeitsbereichs-Stammverzeichnisse; subFolders: Durchsucht direkte Unterordner; openEditors: Registriert nur bei Bedarf beim Öffnen von Dateien.",

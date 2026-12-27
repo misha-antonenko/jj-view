@@ -36,6 +36,7 @@
     "config.suppressGitColocationWarning.description": "Suppress the warning to disable the built-in Git extension in colocated repositories.",
     "config.binaryPath.description": "Optional absolute path to the 'jj' binary. If empty, the extension will search for it in your PATH.",
     "config.workspacesLocation.description": "Directory where new workspaces are created. Relative paths are resolved against the main repository root.",
+    "config.showCurrentLineBlame.description": "Controls whether the author, age and description of the change that introduced the current line are shown at the end of that line.",
     "config.openDiffOnClick.description": "Controls whether the diff editor should be opened when clicking a change. Otherwise the regular editor will be opened.",
     "config.editableMutableDiffs.description": "Open diffs for mutable non-working-copy commits as editable by default. When disabled, diffs open read-only and can be toggled to editable.",
     "config.autoRepositoryDetection.description": "Controls whether to automatically detect jj repositories. true: Scans workspace folders and all subfolders recursively; false: Only checks workspace roots; subFolders: Scans immediate subfolders; openEditors: Only registers on-demand when files are opened.",

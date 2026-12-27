@@ -265,6 +265,11 @@
                     "default": ".workspaces",
                     "description": "%config.workspacesLocation.description%"
                 },
+                "jj-view.showCurrentLineBlame": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "%config.showCurrentLineBlame.description%"
+                },
                 "jj-view.openDiffOnClick": {
                     "type": "boolean",
                     "default": true,

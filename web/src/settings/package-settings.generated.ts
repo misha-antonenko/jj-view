@@ -339,6 +339,16 @@ export const PACKAGE_SETTINGS: readonly SettingDefinition[] = [
         default: '.workspaces',
     },
     {
+        key: 'showCurrentLineBlame',
+        title: 'Show Current Line Blame',
+        description:
+            'Controls whether the author, age and description of the change that introduced the current line are shown at the end of that line.',
+        descriptionKey: 'config.showCurrentLineBlame.description',
+        category: 'General',
+        type: 'boolean',
+        default: true,
+    },
+    {
         key: 'openDiffOnClick',
         title: 'Open Diff On Click',
         description:

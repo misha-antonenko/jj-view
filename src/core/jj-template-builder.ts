@@ -176,3 +176,11 @@ export const WORKSPACE_SCHEMA: Record<string, JjTemplateField> = {
     },
     change_id_shortest: { type: 'string', expr: 'target.change_id().shortest()' },
 };
+
+// Schema for JjLineAnnotation, evaluated by 'jj file annotate' for each line
+export const LINE_ANNOTATION_SCHEMA: Record<string, JjTemplateField> = {
+    content: { type: 'json', expr: 'stringify(self.content())' },
+    author_name: { type: 'json', expr: 'self.commit().author().name()' },
+    author_timestamp: { type: 'timestamp', expr: 'self.commit().author().timestamp()' },
+    summary: { type: 'json', expr: 'self.commit().description().first_line()' },
+};

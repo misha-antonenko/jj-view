@@ -42,3 +42,4 @@ GEMINI.md
 media/custom-icons-src/**
 pnpm-lock.yaml
 pnpm-workspace.yaml
+patches/**

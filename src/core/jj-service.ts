@@ -34,12 +34,15 @@ import {
     JjBookmarkSchema,
     type JjFileChange,
     type JjFileChangeWithStats,
+    type JjLineAnnotation,
+    JjLineAnnotationSchema,
     JjWorkspaceSchema,
 } from './jj-schemas';
 import {
     BOOKMARK_SCHEMA,
     buildDiffFileSchema,
     buildLogTemplate,
+    LINE_ANNOTATION_SCHEMA,
     LOG_ENTRY_SCHEMA,
     WORKSPACE_SCHEMA,
 } from './jj-template-builder';
@@ -2514,6 +2517,27 @@ export class JjService {
         return this.run('diff', ['--git', '-r', revision, '--', formatRootFileFileset(repoRelPath)], {
             useCachedSnapshot: true,
         });
+    }
+
+    /**
+     * Returns one annotation per line of the file as of the last working-copy snapshot, in line order.
+     * Edits made since that snapshot are not reflected; callers must compare
+     * `JjLineAnnotation.content` with the text that they display before attributing it.
+     * Rejects if the file is not tracked.
+     */
+    async annotateFile(filePath: string): Promise<JjLineAnnotation[]> {
+        const relativePath = await this.toRelative(filePath);
+        const template = buildLogTemplate(LINE_ANNOTATION_SCHEMA);
+        const output = await this.run('file', ['annotate', '-T', template, '--', relativePath], {
+            useCachedSnapshot: true,
+            label: 'annotateFile',
+        });
+        const lineCount = output === '' ? 0 : output.split('\n').length;
+        const annotations = this._parseJsonLines(output, JjLineAnnotationSchema, 'annotateFile');
+        if (annotations.length !== lineCount) {
+            throw new Error(`Parsed ${annotations.length} of ${lineCount} annotated lines of ${filePath}`);
+        }
+        return annotations;
     }
 
     async upload(revision: string | undefined, command: string, ...args: string[]): Promise<string> {

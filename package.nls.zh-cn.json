@@ -36,6 +36,7 @@
     "config.suppressGitColocationWarning.description": "禁止显示在共存仓库中禁用内置 Git 扩展的警告。",
     "config.binaryPath.description": "'jj' 可执行文件的可选绝对路径。若为空，扩展将在 PATH 中搜索。",
     "config.workspacesLocation.description": "创建新工作区的目录。相对路径将相对于主仓库根目录解析。",
+    "config.showCurrentLineBlame.description": "控制是否在当前行末尾显示引入该行的变更的作者、时间和描述。",
     "config.openDiffOnClick.description": "控制点击变更时是否打开差异编辑器，否则将打开普通编辑器。",
     "config.editableMutableDiffs.description": "默认以可编辑模式打开非工作副本可变提交的差异。禁用时差异以只读模式打开，并可切换为可编辑。",
     "config.autoRepositoryDetection.description": "控制是否自动检测 jj 仓库。true：递归扫描工作区文件夹及其所有子文件夹；false：仅检查工作区根目录；subFolders：扫描直接子文件夹；openEditors：仅在打开文件时按需注册。",

@@ -36,6 +36,7 @@
     "config.suppressGitColocationWarning.description": "Suprimir o aviso para desativar a extensão Git integrada em repositórios colocalizados.",
     "config.binaryPath.description": "Caminho absoluto opcional para o binário 'jj'. Se vazio, a extensão irá procurá-lo no seu PATH.",
     "config.workspacesLocation.description": "Diretório onde novos workspaces são criados. Caminhos relativos são resolvidos em relação à raiz do repositório principal.",
+    "config.showCurrentLineBlame.description": "Controla se o autor, a idade e a descrição da alteração que introduziu a linha atual são exibidos no final dessa linha.",
     "config.openDiffOnClick.description": "Controla se o editor de diferenças deve ser aberto ao clicar em uma alteração. Caso contrário, o editor normal será aberto.",
     "config.editableMutableDiffs.description": "Abrir diferenças de commits mutáveis que não são da cópia de trabalho como editáveis por padrão. Quando desativado, as diferenças abrem como somente leitura e podem ser alternadas para editáveis.",
     "config.autoRepositoryDetection.description": "Controla se os repositórios jj devem ser detectados automaticamente. true: verifica pastas do workspace e todas as subpastas recursivamente; false: verifica apenas as raízes do workspace; subFolders: verifica subpastas imediatas; openEditors: registra apenas sob demanda quando arquivos são abertos.",

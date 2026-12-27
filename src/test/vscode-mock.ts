@@ -105,6 +105,9 @@ export function createVscodeMock(overrides: Record<string, unknown> = {}): Recor
     const onDidChangeWindowStateEmitter = new EventEmitter<unknown>();
     const onDidChangeConfigurationEmitter = new EventEmitter<unknown>();
     const onDidSaveTextDocumentEmitter = new EventEmitter<unknown>();
+    const onDidChangeTextDocumentEmitter = new EventEmitter<unknown>();
+    const onDidChangeActiveTextEditorEmitter = new EventEmitter<unknown>();
+    const onDidChangeTextEditorSelectionEmitter = new EventEmitter<unknown>();
     const onDidSaveNotebookDocumentEmitter = new EventEmitter<unknown>();
     const onDidChangeActiveNotebookEditorEmitter = new EventEmitter<unknown>();
     const onDidChangeWorkspaceFoldersEmitter = new EventEmitter<unknown>();
@@ -382,6 +385,9 @@ export function createVscodeMock(overrides: Record<string, unknown> = {}): Recor
             get activeNotebookEditor() {
                 return activeNotebookEditorState;
             },
+            createTextEditorDecorationType: vi.fn().mockImplementation(() => ({ dispose: vi.fn() })),
+            onDidChangeActiveTextEditor: onDidChangeActiveTextEditorEmitter.event,
+            onDidChangeTextEditorSelection: onDidChangeTextEditorSelectionEmitter.event,
             onDidChangeActiveNotebookEditor: onDidChangeActiveNotebookEditorEmitter.event,
             onDidChangeWindowState: onDidChangeWindowStateEmitter.event,
             state: { focused: true, active: true },
@@ -442,6 +448,7 @@ export function createVscodeMock(overrides: Record<string, unknown> = {}): Recor
                 update: vi.fn().mockResolvedValue(undefined),
             }),
             onDidChangeConfiguration: onDidChangeConfigurationEmitter.event,
+            onDidChangeTextDocument: onDidChangeTextDocumentEmitter.event,
             onDidSaveTextDocument: onDidSaveTextDocumentEmitter.event,
             onDidSaveNotebookDocument: onDidSaveNotebookDocumentEmitter.event,
 
@@ -493,6 +500,9 @@ export function createVscodeMock(overrides: Record<string, unknown> = {}): Recor
             onDidChangeTabGroups: onDidChangeTabGroupsEmitter,
             onDidChangeWindowState: onDidChangeWindowStateEmitter,
             onDidChangeConfiguration: onDidChangeConfigurationEmitter,
+            onDidChangeTextDocument: onDidChangeTextDocumentEmitter,
+            onDidChangeActiveTextEditor: onDidChangeActiveTextEditorEmitter,
+            onDidChangeTextEditorSelection: onDidChangeTextEditorSelectionEmitter,
             onDidSaveTextDocument: onDidSaveTextDocumentEmitter,
             onDidSaveNotebookDocument: onDidSaveNotebookDocumentEmitter,
             onDidChangeActiveNotebookEditor: onDidChangeActiveNotebookEditorEmitter,

@@ -29,6 +29,21 @@ export const JjWorkspaceSchema = z.object({
 });
 export type JjWorkspace = z.infer<typeof JjWorkspaceSchema>;
 
+export const JjLineAnnotationSchema = z.object({
+    /** The text of the annotated line, without its line terminator. */
+    content: z.string().transform((line) => line.replace(/\r?\n$/, '')),
+    /** The name of the author of the change that introduced the line. */
+    author_name: z.string(),
+    /** The author timestamp of that change, in ISO 8601 format. */
+    author_timestamp: z.string(),
+    /** The first line of the description of that change (empty if there is no description). */
+    summary: z.string(),
+});
+/**
+ * One line of a file, together with the change that introduced it.
+ */
+export type JjLineAnnotation = z.infer<typeof JjLineAnnotationSchema>;
+
 export const CommitParentSchema = z.object({
     /** The SHA-1 commit ID of the parent revision. */
     commit_id: z.string(),

@@ -36,6 +36,7 @@
     "config.suppressGitColocationWarning.description": "共存リポジトリで組み込み Git 拡張機能の無効化を促す警告を非表示にします。",
     "config.binaryPath.description": "'jj' バイナリへのオプションの絶対パス。空の場合、拡張機能は PATH から検索します。",
     "config.workspacesLocation.description": "新しいワークスペースを作成するディレクトリ。相対パスはメインリポジトリのルートを基準に解決されます。",
+    "config.showCurrentLineBlame.description": "現在の行を導入した変更の作成者、経過時間、説明を行末に表示するかどうかを制御します。",
     "config.openDiffOnClick.description": "変更をクリックしたときに差分エディターを開くかどうかを制御します。無効の場合は通常のエディターが開きます。",
     "config.editableMutableDiffs.description": "作業コピー以外の変更可能なコミットの差分を、既定で編集可能として開きます。無効の場合、差分は読み取り専用で開き、編集可能に切り替えることができます。",
     "config.autoRepositoryDetection.description": "jj リポジトリを自動検出するかどうかを制御します。true: ワークスペースフォルダーとすべてのサブフォルダーを再帰的にスキャンします。false: ワークスペースルートのみを確認します。subFolders: 直下のサブフォルダーをスキャンします。openEditors: ファイルが開かれたときにオンデマンドでのみ登録します。",

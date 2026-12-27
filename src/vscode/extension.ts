@@ -29,6 +29,7 @@ import { resolveJjBinary } from '../utils/binary-utils';
 import { toError } from '../utils/error-utils';
 import { type LoggerChannel, OutputChannel } from '../utils/output-channel';
 import { checkGitColocation } from './git-colocation';
+import { VsCodeBlameProvider } from './providers/vscode-blame-provider';
 import { VsCodeCommentsProvider } from './providers/vscode-comments-provider';
 import { VsCodeCommitDetailsEditorProvider } from './providers/vscode-commit-details-editor-provider';
 import { VsCodeEditFsProvider } from './providers/vscode-edit-fs-provider';
@@ -202,11 +203,17 @@ export async function activate(context: vscode.ExtensionContext): Promise<Api> {
     const commentsProvider = new VsCodeCommentsProvider(commentsManager);
     context.subscriptions.push(commentsProvider);
 
+    const blameProvider = new VsCodeBlameProvider(repositoryManager, hostEnvironment.config, outputChannel);
+    context.subscriptions.push(blameProvider);
+
     if (hostEnvironment.config.onDidChangeConfiguration) {
         context.subscriptions.push(
             hostEnvironment.config.onDidChangeConfiguration(async (e) => {
                 if (e.affectsConfiguration('jj-view.showProcessMonitorPanel')) {
                     updateProcessStatusBar();
+                }
+                if (e.affectsConfiguration('jj-view.showCurrentLineBlame')) {
+                    await blameProvider.update();
                 }
                 if (e.affectsConfiguration('jj-view.binaryPath')) {
                     await updateBinaryPath();
@@ -485,7 +492,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<Api> {
 
             const decorationProvider = vscode.window.registerFileDecorationProvider(scmProvider.decorationProvider);
             const repoStatusSub = repo.onDidStatusChange((event) => {
-                const tasks: Promise<unknown>[] = [commitDetailsProvider.refresh({ clearCache: false, repo })];
+                const tasks: Promise<unknown>[] = [
+                    commitDetailsProvider.refresh({ clearCache: false, repo }),
+                    blameProvider.refresh(),
+                ];
                 if (repositoryManager.focusedRepository === repo) {
                     tasks.push(logWebviewProvider.controller.refresh(event.reason));
                 }
