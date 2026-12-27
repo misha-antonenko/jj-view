@@ -1503,32 +1503,32 @@
                 {
                     "command": "jj-view.replyAndResolveComment",
                     "group": "inline@1",
-                    "when": "commentController =~ /jj-view/"
+                    "when": "commentController =~ /^jj-view\\./"
                 },
                 {
                     "command": "jj-view.doneComment",
                     "group": "inline@2",
-                    "when": "commentController =~ /jj-view/"
+                    "when": "commentController =~ /^jj-view\\./"
                 },
                 {
                     "command": "jj-view.ackComment",
                     "group": "inline@3",
-                    "when": "commentController =~ /jj-view/"
+                    "when": "commentController =~ /^jj-view\\./"
                 },
                 {
                     "command": "jj-view.replyComment",
                     "group": "inline@4",
-                    "when": "commentController =~ /jj-view/"
+                    "when": "commentController =~ /^jj-view\\./"
                 },
                 {
                     "command": "jj-view.resolveCommentThread",
                     "group": "inline@5",
-                    "when": "commentController =~ /jj-view/ && commentThread =~ /^unresolved/"
+                    "when": "commentController =~ /^jj-view\\./ && commentThread =~ /^unresolved/"
                 },
                 {
                     "command": "jj-view.unresolveCommentThread",
                     "group": "inline@5",
-                    "when": "commentController =~ /jj-view/ && commentThread =~ /^resolved/"
+                    "when": "commentController =~ /^jj-view\\./ && commentThread =~ /^resolved/"
                 }
             ]
         },
