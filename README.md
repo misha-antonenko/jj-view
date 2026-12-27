@@ -89,6 +89,27 @@ _Multi-File Diff editor reviewing changes across revisions (Theme: Autumn)._
     - **Copy Unresolved Comments**: Copies a formatted markdown summary of unresolved comments for the active revision to your clipboard.
 - **🔑 Seamless Authentication**: Integrates with VS Code's built-in OAuth flows or Personal Access Tokens (PAT), prompting automatically when required and providing a **Manage Code Forge Authentication** menu in the SCM title bar.
 
+#### Pull requests with the GitHub Pull Requests extension
+
+Install [GitHub Pull Requests](https://marketplace.visualstudio.com/items?itemName=GitHub.vscode-pull-request-github) to list, check out, review, comment on, create and merge pull requests in `jj` repositories. **JJ View** connects to it automatically.
+
+In a colocated repository, set `"git.enabled": false`. Otherwise VS Code's built-in Git extension opens the repository first, and the pull request extension works on Git's state.
+
+If review comments appear twice, set `"jj-view.codeForge.enableComments": false`: both extensions show them.
+
+| Action in the pull request extension | Effect in `jj` |
+| ------------------------------------ | -------------- |
+| Current branch | The nearest bookmark at or below `@`. Everything above it counts as uncommitted. |
+| Check out | `jj new` on the pull request's bookmark. Your current change stays as it is. |
+| Pull | Fetches the bookmark and rebases the changes above it. Diverged bookmarks are left to you. |
+| Push | Pushes the bookmark. Move it first to include newer changes: `jj bookmark move <name> --to @-`. |
+| Delete local branch | Forgets the local bookmark. The commits stay. |
+| Discard changes | Restores the files from the current branch. `jj undo` brings the changes back. |
+
+- When checkout reports uncommitted changes, choose _Try to checkout anyway and don't show again_. Nothing is overwritten, and stashing does not work without Git.
+- The current branch is not fetched in the background. Pull to see new commits.
+- These actions do not work: committing, applying suggestions, merging the base branch locally, and pushing to a fork's pull request that was checked out as `pr/<owner>/<number>`.
+
 ### 🗂️ Multi-Repository & Workspace Management
 
 Full support for working with multiple repositories and Jujutsu workspaces:
