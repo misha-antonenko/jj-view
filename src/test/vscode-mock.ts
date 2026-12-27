@@ -283,6 +283,10 @@ export function createVscodeMock(overrides: Record<string, unknown> = {}): Recor
                 public viewType: string,
             ) {}
         },
+        extensions: {
+            getExtension: vi.fn(),
+            onDidChange: vi.fn(() => ({ dispose: vi.fn() })),
+        },
         env: {
             language: 'en',
             openExternal: vi.fn(),

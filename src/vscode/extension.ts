@@ -29,6 +29,7 @@ import { resolveJjBinary } from '../utils/binary-utils';
 import { toError } from '../utils/error-utils';
 import { type LoggerChannel, OutputChannel } from '../utils/output-channel';
 import { checkGitColocation } from './git-colocation';
+import { GitHubPullRequestsConnection } from './github-pull-requests/github-pull-requests-connection';
 import { VsCodeBlameProvider } from './providers/vscode-blame-provider';
 import { VsCodeCommentsProvider } from './providers/vscode-comments-provider';
 import { VsCodeCommitDetailsEditorProvider } from './providers/vscode-commit-details-editor-provider';
@@ -205,6 +206,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<Api> {
 
     const blameProvider = new VsCodeBlameProvider(repositoryManager, hostEnvironment.config, outputChannel);
     context.subscriptions.push(blameProvider);
+
+    context.subscriptions.push(new GitHubPullRequestsConnection(repositoryManager, outputChannel));
 
     if (hostEnvironment.config.onDidChangeConfiguration) {
         context.subscriptions.push(

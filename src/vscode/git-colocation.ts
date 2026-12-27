@@ -15,10 +15,23 @@ export function resetGitColocationCheckForTesting(): void {
     hasRun = false;
 }
 
-/** Checks if the repository is git-colocated and prompts the user to disable the Git extension if necessary. */
-export async function checkGitColocation(jj: JjService): Promise<void> {
+/** Whether the Git directory of the repository is `.git` in the workspace root, where the Git extension finds it. */
+export async function isGitColocated(jj: JjService): Promise<boolean> {
     const gitRoot = await jj.getGitRoot();
     if (!gitRoot) {
+        return false;
+    }
+    return path.normalize(gitRoot) === path.normalize(path.join(await jj.getRepoRoot(), '.git'));
+}
+
+/** Whether the built-in Git extension provides the Git repositories in this window. */
+export function isGitExtensionActive(): boolean {
+    return getWorkspaceConfig<boolean>('git', 'enabled') !== false && !!vscode.extensions.getExtension('vscode.git');
+}
+
+/** Checks if the repository is git-colocated and prompts the user to disable the Git extension if necessary. */
+export async function checkGitColocation(jj: JjService): Promise<void> {
+    if (!(await jj.getGitRoot())) {
         return; // Not git-backed
     }
 
@@ -27,18 +40,11 @@ export async function checkGitColocation(jj: JjService): Promise<void> {
     }
     hasRun = true;
 
-    const repoRoot = await jj.getRepoRoot();
-
-    // Normalize paths to compare. A colocated repo has its .git dir at the repo root.
-    const isColocated = path.normalize(gitRoot) === path.normalize(path.join(repoRoot, '.git'));
-    if (!isColocated) {
+    if (!(await isGitColocated(jj))) {
         return;
     }
 
-    const isGitEnabled = getWorkspaceConfig<boolean>('git', 'enabled') !== false;
-    const isGitExtensionPresent = !!vscode.extensions.getExtension('vscode.git');
-
-    if (!isGitEnabled || !isGitExtensionPresent) {
+    if (!isGitExtensionActive()) {
         return;
     }
 
