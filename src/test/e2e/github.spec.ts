@@ -94,6 +94,52 @@ test.describe('GitHub Integration E2E', () => {
         await expect(uploadButton).not.toBeVisible();
     });
 
+    test('Rows keep compact heights without clipping their content', async ({ vscode }) => {
+        const repo = new TestRepo();
+        repo.init();
+        repo.addRemote('origin', 'https://github.com/test-owner/test-repo.git');
+        const commits = await buildGraph(repo, [
+            { label: 'plain', description: 'Plain Commit', bookmarks: ['plain-bookmark'] },
+            { label: 'pr-commit', parents: ['plain'], description: 'PR Commit', bookmarks: ['my-feature-branch'] },
+        ]);
+        github.registerPR('my-feature-branch', {
+            id: 'pr_node_id_123',
+            number: 42,
+            state: 'OPEN',
+            mergeable: 'MERGEABLE',
+            url: 'https://github.com/test-owner/test-repo/pull/42',
+            currentRevision: commits['pr-commit'].commitId,
+            unresolvedComments: 3,
+        });
+        const { page } = await vscode.openWorkspace(
+            repo,
+            { 'jj-view.codeForge.provider': 'github' },
+            { JJ_VIEW_GITHUB_API_URL: github.url, JJ_VIEW_GITHUB_TOKEN: 'test-token' },
+        );
+        await focusJJLog(page);
+        const pullRequestRow = await waitForLogCommitRow(page, 'PR Commit');
+        await expectBadgeLink(pullRequestRow, 'PR #42', 'https://github.com/test-owner/test-repo/pull/42');
+        const plainRow = await waitForLogCommitRow(page, 'Plain Commit');
+
+        for (const { row, height } of [
+            { row: plainRow, height: 22 },
+            { row: pullRequestRow, height: 38 },
+        ]) {
+            await expect(row).toHaveCSS('height', `${height}px`);
+            await expect(row.locator('.bookmark-pill')).toBeVisible();
+            const overflowing = await row.evaluate((element) => {
+                const bounds = element.getBoundingClientRect();
+                return Array.from(element.querySelectorAll('.bookmark-pill, .cl-link, .comments-button, .commit-desc'))
+                    .filter((child) => {
+                        const box = child.getBoundingClientRect();
+                        return box.top < bounds.top || box.bottom > bounds.bottom;
+                    })
+                    .map((child) => child.className);
+            });
+            expect(overflowing).toEqual([]);
+        }
+    });
+
     test('Shows Upload button when content is out of sync and performs upload', async ({ vscode }) => {
         const repo = new TestRepo();
         repo.init();

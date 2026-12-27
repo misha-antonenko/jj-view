@@ -577,7 +577,7 @@ const hasActiveBookmarkAlready = $derived(
 <style>
     .commit-row {
         position: relative;
-        min-height: 28px;
+        min-height: var(--commit-line-height);
         height: auto;
         display: flex;
         align-items: stretch;
@@ -631,7 +631,7 @@ const hasActiveBookmarkAlready = $derived(
         position: relative;
         display: flex;
         align-items: center;
-        height: 28px;
+        height: var(--commit-line-height);
     }
 
     .commit-id {
@@ -667,8 +667,8 @@ const hasActiveBookmarkAlready = $derived(
     .desc-row {
         display: flex;
         align-items: center;
-        height: 28px;
-        line-height: 28px;
+        height: var(--commit-line-height);
+        line-height: var(--commit-line-height);
         width: 100%;
     }
 
@@ -710,9 +710,9 @@ const hasActiveBookmarkAlready = $derived(
         display: flex;
         align-items: center;
         gap: 6px;
-        margin-top: -2px;
         overflow: hidden;
-        height: 22px;
+        height: var(--code-forge-line-height);
+        line-height: var(--code-forge-line-height);
     }
 
     .forge-status-badge {

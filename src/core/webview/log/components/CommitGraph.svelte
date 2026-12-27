@@ -10,9 +10,11 @@ import type { DragManager } from '../drag-manager.svelte';
 import { computeGraphLayout } from '../graph-compute';
 import { isElisionRow } from '../graph-model';
 import {
+    CODE_FORGE_LINE_HEIGHT,
     COMMIT_ROW_PADDING_LEFT,
     LANE_WIDTH,
     LEFT_MARGIN,
+    PILL_HEIGHT,
     ROW_HEIGHT_ELISION,
     ROW_HEIGHT_EXPANDED,
     ROW_HEIGHT_NORMAL,
@@ -127,7 +129,14 @@ const graphAreaWidth = $derived(computeGraphAreaWidth(layout.width, LANE_WIDTH, 
     />
 
     <!-- Commit List (Text) -->
-    <div class="commit-list" role="listbox" aria-label={t('Commit List')}>
+    <div
+        class="commit-list"
+        role="listbox"
+        aria-label={t('Commit List')}
+        style:--commit-line-height={`${ROW_HEIGHT_NORMAL}px`}
+        style:--code-forge-line-height={`${CODE_FORGE_LINE_HEIGHT}px`}
+        style:--pill-height={`${PILL_HEIGHT}px`}
+    >
         {#each displayRows as row, i (isElisionRow(row) ? row.id : row.commit_id)}
             {@const isLastRow = i === displayRows.length - 1}
             {#if isElisionRow(row)}

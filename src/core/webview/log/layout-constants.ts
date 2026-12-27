@@ -10,8 +10,10 @@
  */
 
 export const LANE_WIDTH = 16;
-export const ROW_HEIGHT_NORMAL = 28;
-export const ROW_HEIGHT_EXPANDED = 48;
+export const ROW_HEIGHT_NORMAL = 22;
+export const CODE_FORGE_LINE_HEIGHT = 16;
+export const ROW_HEIGHT_EXPANDED = ROW_HEIGHT_NORMAL + CODE_FORGE_LINE_HEIGHT;
+export const PILL_HEIGHT = 16;
 export const ROW_HEIGHT_ELISION = 10;
 export const LEFT_MARGIN = 12;
 export const COMMIT_ROW_PADDING_LEFT = 6;

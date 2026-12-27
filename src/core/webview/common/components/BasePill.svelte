@@ -29,7 +29,7 @@ let { children, title, className = '', style = '' }: Props = $props();
         padding: 0 6px;
         font-size: inherit;
         line-height: normal;
-        height: 22px;
+        height: var(--pill-height, 22px);
         display: inline-flex;
         align-items: center;
         justify-content: flex-start;
