@@ -12,7 +12,7 @@ import type { GitRepository } from '../vscode/github-pull-requests/git-provider-
 import { JjGitProvider } from '../vscode/github-pull-requests/jj-git-provider';
 import { FakeHostEnvironment } from './fake-host-environment';
 import { TestRepo } from './test-repo';
-import { createMockLogOutputChannel } from './test-utils';
+import { accessPrivate, createMockLogOutputChannel } from './test-utils';
 
 /**
  * A jj repository with the bookmarks `main` and `feature` (a child of `main`, checked out with `jj new`), both pushed
@@ -45,11 +45,43 @@ export class GitProviderFixture {
         this.provider = new JjGitProvider(this.manager, logger);
     }
 
+    /** Replaces the commit of `bookmark` in `origin` by a new commit on `parent`, as another user would. */
+    pushFromElsewhere(bookmark: string, { parent, message }: { parent: string; message: string }): string {
+        this.origin.gitImport();
+        this.origin.new([parent], message);
+        this.origin.writeFile('elsewhere.txt', `${message}\n`);
+        this.origin.snapshot();
+        const commit = this.origin.getCommitId('@');
+        this.runInOrigin(['bookmark', 'set', '--allow-backwards', '-r', commit, bookmark]);
+        return commit;
+    }
+
+    deleteFromElsewhere(bookmark: string): void {
+        this.origin.gitImport();
+        this.runInOrigin(['bookmark', 'delete', bookmark]);
+    }
+
+    /** The commit of `bookmark` in `origin`. */
+    getPushedCommit(bookmark: string): string {
+        this.origin.gitImport();
+        return this.origin.getCommitId(bookmark);
+    }
+
+    private runInOrigin(command: string[]): void {
+        const exec = accessPrivate<(args: string[]) => unknown>(this.origin, 'exec');
+        exec.call(this.origin, command);
+        exec.call(this.origin, ['git', 'export']);
+    }
+
     async open(): Promise<GitRepository> {
         await this.manager.maybeRegisterRepositoryContainingUri(Uri.file(this.repo.path));
         await this.provider.openExisting();
         await vi.waitFor(() => expect(this.provider.repositories).toHaveLength(1));
         return this.provider.repositories[0];
+    }
+
+    onDidRefresh(listener: () => void): void {
+        this.manager.repositories[0].onDidStatusChange(listener);
     }
 
     async dispose(): Promise<void> {

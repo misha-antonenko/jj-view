@@ -11,7 +11,6 @@ import type { LoggerChannel } from '../../utils/output-channel';
 import { isGitColocated, isGitExtensionActive } from '../git-colocation';
 import { createGitRepository } from './create-git-repository';
 import type { GitProvider, GitRepository } from './git-provider-types';
-import type { JjGitRepository } from './jj-git-repository';
 
 /**
  * Provides the open, Git-backed jj repositories as Git repositories.
@@ -25,7 +24,7 @@ export class JjGitProvider implements GitProvider, vscode.Disposable {
     private readonly closed = new vscode.EventEmitter<GitRepository>();
     readonly onDidOpenRepository = this.opened.event;
     readonly onDidCloseRepository = this.closed.event;
-    private readonly provided = new Map<JjRepository, JjGitRepository>();
+    private readonly provided = new Map<JjRepository, ReturnType<typeof createGitRepository>>();
     private readonly subscriptions: { dispose(): void }[];
 
     constructor(

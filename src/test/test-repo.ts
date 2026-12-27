@@ -427,6 +427,10 @@ export class TestRepo {
         this.exec(['bookmark', 'set', name, '-r', revision]);
     }
 
+    deleteBookmarkLocally(name: string) {
+        this.exec(['bookmark', 'forget', name]);
+    }
+
     tag(name: string, revision: string) {
         this.exec(['tag', 'set', name, '-r', revision]);
     }
@@ -714,6 +718,10 @@ export class TestRepo {
 
     gitPush(bookmarkName: string) {
         this.exec(['git', 'push', '--bookmark', bookmarkName]);
+    }
+
+    gitPushDeleted() {
+        this.exec(['git', 'push', '--deleted']);
     }
 
     listWorkspaces(): string[] {

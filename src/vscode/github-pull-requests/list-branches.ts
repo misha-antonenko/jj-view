@@ -3,10 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { matchExactly } from '../../core/jj-patterns';
 import type { JjLogEntry } from '../../core/jj-schemas';
 import type { JjService } from '../../core/jj-service';
 import { type GitBranch, type GitBranchQuery, GitRefType } from './git-provider-types';
-import { matchExactly } from './jj-branches';
 
 const LOCAL_PATTERN = 'refs/heads/';
 const REMOTE_PATTERN = /^(?:refs\/)?remotes\/([^/]+)\/(.+)$/;

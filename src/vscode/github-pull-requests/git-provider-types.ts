@@ -134,7 +134,39 @@ export interface GitRepositoryReads {
     status(): Promise<void>;
 }
 
-export type GitRepository = GitRepositoryReads;
+export interface GitFetchOptions {
+    readonly remote?: string;
+    readonly ref?: string;
+    readonly prune?: boolean;
+}
+
+/** The operations of a Git repository that modify it. `state` is current when they resolve. */
+export interface GitRepositoryOperations {
+    /** Starts a change on a branch or commit, or restores the file with the absolute path `target` from `HEAD`. */
+    checkout(target: string): Promise<void>;
+    /** Restores the files with these absolute paths from `HEAD`. */
+    clean(paths: string[]): Promise<void>;
+    /** Without `ref` the branch starts at the pushed bookmark of the same name, or else at `HEAD`. */
+    createBranch(name: string, checkout: boolean, ref?: string): Promise<void>;
+    /** Deletes only the local branch. Its commits stay visible. */
+    deleteBranch(name: string, force?: boolean): Promise<void>;
+    setBranchUpstream(name: string, upstream: string): Promise<void>;
+    addRemote(name: string, url: string): Promise<void>;
+    removeRemote(name: string): Promise<void>;
+    /**
+     * Fetches one branch, or every branch if there is no `ref`. Changes above `HEAD` follow its bookmark.
+     *
+     * Does nothing if `source` and `ref` are the remote and the short name of the upstream of `HEAD`: the GitHub Pull
+     * Requests extension makes this call in the background, and `jj git fetch` changes the repository.
+     */
+    fetch(source?: string | GitFetchOptions, ref?: string): Promise<void>;
+    /** Moves the current branch to its upstream. Rejects without changing the branch if the two have diverged. */
+    pull(): Promise<void>;
+    /** `ref` defaults to the current branch and `remote` to its upstream. */
+    push(remote?: string, ref?: string, setUpstream?: boolean): Promise<void>;
+}
+
+export type GitRepository = GitRepositoryReads & GitRepositoryOperations;
 
 /** The part of the Git provider contract that the GitHub Pull Requests extension requires. */
 export interface GitProvider {

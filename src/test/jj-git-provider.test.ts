@@ -198,9 +198,9 @@ describe.each([{ colocate: true }, { colocate: false }])('JjGitProvider (colocat
 
     test('operations without a jj equivalent fail and name themselves', async () => {
         const repository = await openRepository();
-        expect(repository).toHaveProperty('checkout');
-        const { checkout } = Object.assign({ checkout: async () => {} }, repository);
-        await expect(checkout()).rejects.toThrow("'checkout'");
+        expect(repository).toHaveProperty('merge');
+        const { merge } = Object.assign({ merge: async () => {} }, repository);
+        await expect(merge()).rejects.toThrow("'merge'");
     });
 
     test('a repository that the Git extension opens is left to it', async () => {

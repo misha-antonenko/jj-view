@@ -2,6 +2,7 @@
  * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
  */
+
 import type { z } from 'zod';
 import { AsyncCache } from '../utils/async-cache';
 import { getErrorMessage } from '../utils/error-utils';
@@ -26,6 +27,7 @@ import {
     type TrackableProcess,
 } from './host/host-system';
 import { NodeHostSystem } from './host/node-host-system';
+import { matchExactly } from './jj-patterns';
 import type { IJjTrackedProcess, JjProcessTracker } from './jj-process-tracker';
 import {
     type ConflictedFileEntry,
@@ -923,6 +925,60 @@ export class JjService {
             isMutation: true,
             label: 'deleteBookmark',
         });
+    }
+
+    /** Rejects if the bookmark exists. */
+    async createBookmark(name: string, revision: string): Promise<void> {
+        await this.run('bookmark', ['create', '-r', revision, '--', name], {
+            isMutation: true,
+            label: 'createBookmark',
+        });
+    }
+
+    /** Removes only the local bookmark; unlike `deleteBookmark`, a later push does not delete the remote one. */
+    async forgetBookmark(name: string): Promise<void> {
+        await this.run('bookmark', ['forget', '--', matchExactly(name)], {
+            isMutation: true,
+            label: 'forgetBookmark',
+        });
+    }
+
+    /** Fetches and pushes of `remote` move the bookmark from then on. */
+    async trackBookmark(name: string, remote: string): Promise<void> {
+        await this.run('bookmark', ['track', '--remote', matchExactly(remote), '--', matchExactly(name)], {
+            isMutation: true,
+            label: 'trackBookmark',
+        });
+    }
+
+    /** `remote` defaults to the configured remotes, `bookmark` to all. A missing bookmark is not an error. */
+    async fetchBookmarks({ remote, bookmark }: { remote?: string; bookmark?: string } = {}): Promise<void> {
+        const args = ['fetch'];
+        if (remote !== undefined) {
+            args.push('--remote', matchExactly(remote));
+        }
+        if (bookmark !== undefined) {
+            args.push('--branch', matchExactly(bookmark));
+        }
+        await this.run('git', args, { isMutation: true, label: 'fetchBookmarks', timeout: UPLOAD_TIMEOUT_MS });
+    }
+
+    /** A missing bookmark is not an error. */
+    async pushBookmark(name: string, remote: string): Promise<void> {
+        await this.run('git', ['push', '--remote', remote, '--bookmark', matchExactly(name)], {
+            isMutation: true,
+            label: 'pushBookmark',
+            timeout: UPLOAD_TIMEOUT_MS,
+        });
+    }
+
+    async addGitRemote(name: string, url: string): Promise<void> {
+        await this.run('git', ['remote', 'add', '--', name, url], { isMutation: true, label: 'addGitRemote' });
+    }
+
+    /** Rejects if the Git configuration of the remote has settings that jj does not know. */
+    async removeGitRemote(name: string): Promise<void> {
+        await this.run('git', ['remote', 'remove', '--', name], { isMutation: true, label: 'removeGitRemote' });
     }
 
     private _setCachedLogEntry(key: string, entry: JjLogEntry): void {

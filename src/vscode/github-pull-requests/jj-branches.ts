@@ -5,6 +5,7 @@
 
 import type { GitConfiguration } from '../../core/git-configuration';
 import type { GitObjectStore } from '../../core/git-object-store';
+import { matchExactly } from '../../core/jj-patterns';
 import type { JjLogEntry } from '../../core/jj-schemas';
 import type { JjService } from '../../core/jj-service';
 import { type GitBranch, GitRefType, type GitUpstream } from './git-provider-types';
@@ -96,6 +97,11 @@ export class JjBranches {
         return this.findTarget(`${name}@${remote}`, `remote_bookmarks(${matchExactly(name)}, ${matchExactly(remote)})`);
     }
 
+    /** Resolves to the commit of the remote bookmark `name` as of the last fetch, preferring the remote `origin`. */
+    async getPushedCommit(name: string): Promise<string | undefined> {
+        return (await this.findUpstream(name))?.commit;
+    }
+
     /** Replaces `HEAD` and branch names by their commits. Any other revision is returned unchanged. */
     async resolveRevision(revision: string): Promise<string> {
         if (COMMIT_HASH.test(revision)) {
@@ -178,11 +184,6 @@ export function parseRemoteBranch(name: string): GitUpstream {
 
 export function toLocalName(name: string): string {
     return name.replace(/^refs\/heads\//, '');
-}
-
-/** A jj string pattern that matches only `name`. */
-export function matchExactly(name: string): string {
-    return `exact:${JSON.stringify(name)}`;
 }
 
 function getLocalBookmarkNames(entry: JjLogEntry): string[] {

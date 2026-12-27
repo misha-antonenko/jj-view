@@ -61,7 +61,7 @@ This is not remembered across window reloads.
   - [x] Provider with read operations
   - [x] The GitHub extension 0.132.2 accepts the provider and looks up the pull request of the bookmark (signed out)
   - [x] Live check against GitHub with versions 0.132.2 and 0.188.0; the comment was posted with 0.132.2
-- [ ] Checkout, fetch, pull, push, branch creation and deletion
+- [x] Checkout, fetch, pull, push, branch creation and deletion
 - [x] Images in diffs, commit log, branch lists
 - [ ] Avoid showing the same comments twice: document `jj-view.codeForge.enableComments`
 - [ ] README: setup and limitations

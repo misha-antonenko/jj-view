@@ -8,6 +8,7 @@ import { GitConfiguration } from '../../core/git-configuration';
 import { GitObjectStore } from '../../core/git-object-store';
 import type { JjRepository } from '../../core/jj-repository';
 import type { LoggerChannel } from '../../utils/output-channel';
+import { createGitOperations } from './git-operations';
 import { JjBranches } from './jj-branches';
 import { JjGitRepository } from './jj-git-repository';
 import { unsupportedGitOperations } from './unsupported-git-operations';
@@ -18,8 +19,7 @@ export function createGitRepository(repository: JjRepository, logger: LoggerChan
     const store = new GitObjectStore(git);
     const configuration = new GitConfiguration(git);
     const branches = new JjBranches(repository.jj, store, configuration);
-    return Object.assign(
-        new JjGitRepository(repository, { store, configuration, branches }, logger),
-        unsupportedGitOperations,
-    );
+    const backend = { store, configuration, branches };
+    const reads = new JjGitRepository(repository, backend, logger);
+    return Object.assign(reads, createGitOperations(repository, backend, reads), unsupportedGitOperations);
 }
