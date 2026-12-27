@@ -162,7 +162,7 @@ async function main() {
         sourcesContent: false,
         platform: 'node',
         outfile: 'dist/extension.js',
-        external: ['vscode'],
+        external: ['vscode', '*.node'],
         logLevel: 'silent',
         plugins: [
             sveltePlugin({
@@ -330,6 +330,26 @@ async function installNativeDeps() {
     }
 }
 
+/**
+ * Replaces the prebuilt Linux watcher for the build host's architecture and libc with the
+ * one compiled from patches/@parcel__watcher@*.patch. Binaries for other Linux targets
+ * remain unpatched. Throws if the compiled binary is missing.
+ */
+function installPatchedWatcher() {
+    if (process.platform !== 'linux') {
+        return;
+    }
+    const watcherDir = path.dirname(require.resolve('@parcel/watcher/package.json'));
+    const libc = process.report.getReport().header.glibcVersionRuntime ? 'glibc' : 'musl';
+    const target = `@parcel/watcher-linux-${process.arch}-${libc}`;
+    const compiledPath = path.join(watcherDir, 'build', 'Release', 'watcher.node');
+    if (!fs.existsSync(compiledPath)) {
+        throw new Error(`Patched watcher not found at ${compiledPath}. Run: pnpm rebuild @parcel/watcher`);
+    }
+    fs.copyFileSync(compiledPath, path.join(__dirname, 'dist', 'node_modules', target, 'watcher.node'));
+    console.log(`[build] Installed patched ${target}`);
+}
+
 async function buildIcons() {
     console.log('[build] Building icons...');
     const inputDir = path.join(__dirname, 'media/custom-icons-src');
@@ -377,7 +397,7 @@ Promise.all([
     generateVersion(),
     buildIcons(),
     copyAssets(),
-    webOnly ? Promise.resolve() : installNativeDeps(),
+    webOnly ? Promise.resolve() : installNativeDeps().then(installPatchedWatcher),
     webOnly ? Promise.resolve() : buildHelperBinaries(),
 ])
     .then(main)

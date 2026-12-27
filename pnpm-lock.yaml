@@ -4,13 +4,16 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@parcel/watcher@2.5.6': 347e50096da2af63244c79ca123ae88460e8ba4a27073c62df9b6a5dee615928
+
 importers:
 
   .:
     dependencies:
       '@parcel/watcher':
         specifier: ^2.5.6
-        version: 2.5.6
+        version: 2.5.6(patch_hash=347e50096da2af63244c79ca123ae88460e8ba4a27073c62df9b6a5dee615928)
       '@vscode-elements/elements':
         specifier: ^2.4.0
         version: 2.4.0(@vscode/codicons@0.0.45)
@@ -4250,7 +4253,7 @@ snapshots:
   '@parcel/watcher-win32-x64@2.5.6':
     optional: true
 
-  '@parcel/watcher@2.5.6':
+  '@parcel/watcher@2.5.6(patch_hash=347e50096da2af63244c79ca123ae88460e8ba4a27073c62df9b6a5dee615928)':
     dependencies:
       detect-libc: 2.1.2
       is-glob: 4.0.3

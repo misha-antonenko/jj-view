@@ -1,0 +1,180 @@
+diff --git a/scripts/build-from-source.js b/scripts/build-from-source.js
+index 4602008ba893a6053f8147b416b6037a35960ccb..4ce0be0b18ab893fccced6ee7576dafc879bba52 100644
+--- a/scripts/build-from-source.js
++++ b/scripts/build-from-source.js
+@@ -2,7 +2,7 @@
+ 
+ const {spawn} = require('child_process');
+ 
+-if (process.env.npm_config_build_from_source === 'true') {
++if (process.platform === 'linux' || process.env.npm_config_build_from_source === 'true') {
+   build();
+ }
+ 
+diff --git a/src/Backend.cc b/src/Backend.cc
+index 09a53d54b06a048a2066da9db07d7c10c89e3b81..b257a08ad11cf239facce01553262b7bd2db25e5 100644
+--- a/src/Backend.cc
++++ b/src/Backend.cc
+@@ -80,6 +80,10 @@ std::shared_ptr<Backend> Backend::getShared(std::string backend) {
+   }
+ 
+   result->run();
++  if (result->mStartError) {
++    return result;
++  }
++
+   getSharedBackends().emplace(backend, result);
+   return result;
+ }
+@@ -104,7 +108,12 @@ void Backend::run() {
+       try {
+         start();
+       } catch (std::exception &err) {
+-        handleError(err);
++        if (mHasStarted) {
++          handleError(err);
++        } else {
++          mStartError = err.what();
++          notifyStarted();
++        }
+       }
+     });
+ 
+@@ -121,6 +130,7 @@ void Backend::run() {
+ }
+ 
+ void Backend::notifyStarted() {
++  mHasStarted = true;
+   mStartedSignal.notify();
+ }
+ 
+@@ -143,6 +153,10 @@ Backend::~Backend() {
+ }
+ 
+ void Backend::watch(WatcherRef watcher) {
++  if (mStartError) {
++    throw std::runtime_error(*mStartError);
++  }
++
+   std::unique_lock<std::mutex> lock(mMutex);
+   auto res = mSubscriptions.find(watcher);
+   if (res == mSubscriptions.end()) {
+@@ -177,6 +191,7 @@ void Backend::handleWatcherError(WatcherError &err) {
+ }
+ 
+ void Backend::handleError(std::exception &err) {
++  std::shared_ptr<Backend> self = weak_from_this().lock();
+   std::unique_lock<std::mutex> lock(mMutex);
+   for (auto it = mSubscriptions.begin(); it != mSubscriptions.end(); it++) {
+     (*it)->notifyError(err);
+diff --git a/src/Backend.hh b/src/Backend.hh
+index d673bd1a19a7f6115245a8223bf3b15462ed1de2..5ee98ce4d538f0c45ed61da18f8b3f340d6b0508 100644
+--- a/src/Backend.hh
++++ b/src/Backend.hh
+@@ -4,9 +4,12 @@
+ #include "Event.hh"
+ #include "Watcher.hh"
+ #include "Signal.hh"
++#include <memory>
++#include <optional>
++#include <string>
+ #include <thread>
+ 
+-class Backend {
++class Backend : public std::enable_shared_from_this<Backend> {
+ public:
+   virtual ~Backend();
+   void run();
+@@ -30,6 +33,8 @@ public:
+ private:
+   std::unordered_set<WatcherRef> mSubscriptions;
+   Signal mStartedSignal;
++  bool mHasStarted = false;
++  std::optional<std::string> mStartError;
+ 
+   void handleError(std::exception &err);
+ };
+diff --git a/src/linux/InotifyBackend.cc b/src/linux/InotifyBackend.cc
+index 949f49853befb3325eaddaac59c84a441247c13d..147394d044d6ede728090924f65ff2b24e587bd9 100644
+--- a/src/linux/InotifyBackend.cc
++++ b/src/linux/InotifyBackend.cc
+@@ -1,3 +1,4 @@
++#include <cerrno>
+ #include <memory>
+ #include <poll.h>
+ #include <unistd.h>
+@@ -13,6 +14,17 @@
+ #define CONVERT_TIME(ts) ((uint64_t)ts.tv_sec * 1000000000 + ts.tv_nsec)
+ 
+ void InotifyBackend::start() {
++  try {
++    processEvents();
++  } catch (...) {
++    mEndedSignal.notify();
++    throw;
++  }
++
++  mEndedSignal.notify();
++}
++
++void InotifyBackend::processEvents() {
+   // Create a pipe that we will write to when we want to end the thread.
+   int err = pipe2(mPipe, O_CLOEXEC | O_NONBLOCK);
+   if (err == -1) {
+@@ -39,6 +51,10 @@ void InotifyBackend::start() {
+   while (true) {
+     int result = poll(pollfds, 2, 500);
+     if (result < 0) {
++      if (errno == EINTR) {
++        continue;
++      }
++
+       throw std::runtime_error(std::string("Unable to poll: ") + strerror(errno));
+     }
+ 
+@@ -50,17 +66,19 @@ void InotifyBackend::start() {
+       handleEvents();
+     }
+   }
+-
+-  close(mPipe[0]);
+-  close(mPipe[1]);
+-  close(mInotify);
+-
+-  mEndedSignal.notify();
+ }
+ 
+ InotifyBackend::~InotifyBackend() {
+-  write(mPipe[1], "X", 1);
++  if (mPipe[1] != -1) {
++    write(mPipe[1], "X", 1);
++  }
+   mEndedSignal.wait();
++
++  for (int fd : {mPipe[0], mPipe[1], mInotify}) {
++    if (fd != -1) {
++      close(fd);
++    }
++  }
+ }
+ 
+ // This function is called by Backend::watch which takes a lock on mMutex
+diff --git a/src/linux/InotifyBackend.hh b/src/linux/InotifyBackend.hh
+index f34cd1f00702a70c21b3c7fe8362b3acc258d206..9424cb1a426decaa41b30c0001e7bd8b28d3902a 100644
+--- a/src/linux/InotifyBackend.hh
++++ b/src/linux/InotifyBackend.hh
+@@ -20,11 +20,12 @@ public:
+   void subscribe(WatcherRef watcher) override;
+   void unsubscribe(WatcherRef watcher) override;
+ private:
+-  int mPipe[2];
+-  int mInotify;
++  int mPipe[2] = {-1, -1};
++  int mInotify = -1;
+   std::unordered_multimap<int, std::shared_ptr<InotifySubscription>> mSubscriptions;
+   Signal mEndedSignal;
+ 
++  void processEvents();
+   bool watchDir(WatcherRef watcher, std::string path, std::shared_ptr<DirTree> tree);
+   void handleEvents();
+   void handleEvent(struct inotify_event *event, std::unordered_set<WatcherRef> &watchers);
