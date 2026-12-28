@@ -22,6 +22,7 @@
 ### Chores & Internal
 
 - Rename the extension to JJ View (ATM mod) with the ID `MishaAntonenko.jj-view-atm-mod`. Settings, commands and keybindings keep their names.
+- Replace the icon, so that the extension is distinguishable from JJ View.
 
 ## 4.1.0
 

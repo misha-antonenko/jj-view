@@ -43,3 +43,4 @@ media/custom-icons-src/**
 pnpm-lock.yaml
 pnpm-workspace.yaml
 patches/**
+media/icon.svg
