@@ -74,6 +74,9 @@ jobs:
                   which jj
                   git config --global init.defaultBranch main
 
+            - name: Install uv
+              run: pipx install uv
+
             - name: Install Dependencies
               run: pnpm install --frozen-lockfile
 

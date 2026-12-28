@@ -1,0 +1,54 @@
+name: Linux watchers
+
+on:
+    push:
+        paths:
+            - '.github/workflows/linux-watchers.yml'
+            - 'patches/**'
+            - 'pnpm-lock.yaml'
+            - 'tooling/build-linux-watchers.ts'
+            - 'tooling/check-linux-watcher.sh'
+
+permissions:
+    contents: read
+
+jobs:
+    check:
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - { os: ubuntu-24.04, arch: x64 }
+                    - { os: ubuntu-24.04-arm, arch: arm64 }
+        runs-on: ${{ matrix.os }}
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v7
+
+            - name: Install pnpm & Node.js
+              uses: pnpm/setup@v2
+              with:
+                  version: 11
+                  runtime: node@22
+                  cache: true
+                  install: false
+
+            - name: Install uv
+              run: pipx install uv
+
+            - name: Install Dependencies
+              run: pnpm install --frozen-lockfile --config.ignore-scripts=true
+
+            - name: Build Watchers
+              run: |
+                  mkdir -p dist/node_modules/@parcel/watcher-linux-${{ matrix.arch }}-glibc dist/node_modules/@parcel/watcher-linux-${{ matrix.arch }}-musl
+                  node tooling/build-linux-watchers.ts
+                  sha256sum dist/node_modules/@parcel/watcher-linux-*/watcher.node
+
+            - name: Check on Ubuntu 24.04
+              run: pnpm exec vitest run src/test/parcel-watcher-faults.test.ts
+
+            - name: Check on Debian 11 and Alpine
+              run: |
+                  tooling/check-linux-watcher.sh node:22-bullseye-slim ${{ matrix.arch }}-glibc
+                  tooling/check-linux-watcher.sh node:22-alpine ${{ matrix.arch }}-musl

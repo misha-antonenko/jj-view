@@ -31,6 +31,9 @@ jobs:
             - name: Setup jj (Jujutsu)
               uses: ./.github/actions/setup-jj
 
+            - name: Install uv
+              run: pipx install uv
+
             - name: Install Dependencies
               run: pnpm install --frozen-lockfile
 

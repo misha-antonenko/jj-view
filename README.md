@@ -14,7 +14,7 @@ This is a fork of [JJ View](https://github.com/brychanrobot/jj-view) 4.1.0. The 
 | Full pull request support | The GitHub Pull Requests extension works in `jj` repositories. See [Pull requests](#pull-requests-with-the-github-pull-requests-extension). |
 | Current line blame | The author, age and description of the change behind the current line, at the end of that line. Turn it off with `jj-view.showCurrentLineBlame`. |
 | Compact JJ Log | Commit rows are 22 px high instead of 28 px, and rows with a pull request 38 px instead of 48 px. |
-| No freeze from the file watcher on Linux | Affects `"jj-view.fileWatcherMode": "watch"`. See [Freezes on Linux](#freezes-on-linux) for the platforms that are covered. |
+| No freeze from the file watcher on Linux | Affects `"jj-view.fileWatcherMode": "watch"`. See [Freezes on Linux](#freezes-on-linux). |
 | Separate comment buttons | JJ View's `Reply`, `Ack`, `Done` and `Resolve` no longer appear in the comments of other extensions. |
 
 Settings (`jj-view.*`), commands and keybindings have the same names as in JJ View, so your configuration carries over. For the same reason, **uninstall or disable JJ View before you install this extension**: the two cannot run side by side.
@@ -312,7 +312,7 @@ The `"watch"` mode uses [parcel-watcher](https://github.com/parcel-bundler/watch
 
 #### Freezes on Linux
 
-Released versions of parcel-watcher up to 2.6.0 can block all extensions in a window: each interrupted wait leaks an `inotify` instance, and the watcher hangs once the per-user limit is reached. This extension contains a corrected watcher, but only for the Linux platform that the package was built on (processor architecture and C library, such as `arm64` with `glibc`). On other Linux platforms, keep the default `"polling"` mode. macOS and Windows do not use `inotify`.
+Released versions of parcel-watcher up to 2.6.0 can block all extensions in a window: each interrupted wait leaks an `inotify` instance, and the watcher hangs once the per-user limit is reached. This extension contains a corrected watcher for Linux on `x64`, `arm64` and `arm`, with `glibc` 2.17 or later or with `musl`. macOS and Windows do not use `inotify`.
 
 #### Linux — Increasing inotify watch limits
 

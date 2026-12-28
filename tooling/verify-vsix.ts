@@ -5,6 +5,7 @@
 
 import * as fs from 'node:fs';
 import AdmZip from 'adm-zip';
+import { LINUX_WATCHER_TARGETS } from './build-linux-watchers.ts';
 
 const vsixPath = process.argv[2];
 if (!vsixPath) {
@@ -25,7 +26,7 @@ const TRANSLATED_LOCALES = ['zh-cn', 'zh-tw', 'ja', 'ko', 'de', 'es', 'fr', 'pt-
 // Essential platform-specific native binaries to check for a universal build.
 // (Filenames in VSIX are prefixed with 'extension/')
 const requiredEntries = [
-    'extension/dist/node_modules/@parcel/watcher-linux-x64-glibc/watcher.node',
+    ...LINUX_WATCHER_TARGETS.map(({ name }) => getLinuxWatcherEntry(name)),
     'extension/dist/node_modules/@parcel/watcher-win32-x64/watcher.node',
     'extension/dist/node_modules/@parcel/watcher-darwin-arm64/watcher.node',
     // Bundled Go helper binaries (all supported OS/arch targets for the universal VSIX)
@@ -54,17 +55,28 @@ for (const entry of requiredEntries) {
     }
 }
 
+const unpatchedWatchers = LINUX_WATCHER_TARGETS.map(({ name }) => getLinuxWatcherEntry(name)).filter((entry) =>
+    zip.getEntry(entry)?.getData().includes('libstdc++.so'),
+);
+for (const entry of unpatchedWatchers) {
+    console.error(`Not built by tooling/build-linux-watchers.ts: ${entry}`);
+}
+
 const staleScripts = entries.filter((entry: string) => entry.startsWith('extension/scripts/'));
 for (const entry of staleScripts) {
     console.error(`Unexpected legacy script entry: ${entry}`);
 }
 
-if (missing > 0 || staleScripts.length > 0) {
+if (missing > 0 || staleScripts.length > 0 || unpatchedWatchers.length > 0) {
     console.error(
-        `\nFAILED: Found ${missing} missing essential packaged files and ${staleScripts.length} stale script entries.`,
+        `\nFAILED: Found ${missing} missing essential packaged files, ${staleScripts.length} stale script entries and ${unpatchedWatchers.length} unpatched watchers.`,
     );
     process.exit(1);
 }
 
 console.log('\nVSIX verification successful.');
 process.exit(0);
+
+function getLinuxWatcherEntry(target: string): string {
+    return `extension/dist/node_modules/@parcel/watcher-linux-${target}/watcher.node`;
+}

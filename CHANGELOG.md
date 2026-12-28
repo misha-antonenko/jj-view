@@ -15,7 +15,7 @@
 ### Fixes
 
 - **File Watcher**:
-    - Stop the `"watch"` mode from freezing all extensions on Linux. Only the Linux platform that the package was built on is covered.
+    - Stop the `"watch"` mode from freezing all extensions on Linux (`x64`, `arm64` and `arm`, with `glibc` 2.17 or later or with `musl`).
 - **Comments**:
     - Keep JJ View's comment buttons out of the comments of other extensions.
 

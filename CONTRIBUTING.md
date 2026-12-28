@@ -37,7 +37,7 @@ Guidelines](https://opensource.google/conduct/).
     pnpm install
     ```
     *Note: The `prepare` script will automatically generate necessary assets (themes and icons) after installation.*
-    *Note: `@parcel/watcher` is compiled from source with [a patch](patches/@parcel__watcher@2.5.6.patch), which requires Python 3, `make` and a C++ compiler. On Linux, the build puts the compiled watcher into the package for the build machine's platform only; other Linux platforms get the unpatched one.*
+    *Note: On Linux, this compiles `@parcel/watcher` for the local machine, which requires Python 3, `make` and a C++ compiler. The build also needs [`uv`](https://docs.astral.sh/uv/getting-started/installation/): it provides the Zig compiler that builds the [patched](patches/@parcel__watcher@2.5.6.patch) watcher for the package, for every Linux platform on any machine.*
 3.  **Configure Jujutsu**:
     Run the setup script to link the repository-specific `jj` configuration:
     ```bash
