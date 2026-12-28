@@ -29,7 +29,7 @@ Guidelines](https://opensource.google/conduct/).
 
 1.  **Clone the repository**:
     ```bash
-    jj git clone git@github.com:brychanrobot/jj-view.git
+    jj git clone git@github.com:misha-antonenko/jj-view.git
     cd jj-view
     ```
 2.  **Install dependencies**:
@@ -37,6 +37,7 @@ Guidelines](https://opensource.google/conduct/).
     pnpm install
     ```
     *Note: The `prepare` script will automatically generate necessary assets (themes and icons) after installation.*
+    *Note: `@parcel/watcher` is compiled from source with [a patch](patches/@parcel__watcher@2.5.6.patch), which requires Python 3, `make` and a C++ compiler. On Linux, the build puts the compiled watcher into the package for the build machine's platform only; other Linux platforms get the unpatched one.*
 3.  **Configure Jujutsu**:
     Run the setup script to link the repository-specific `jj` configuration:
     ```bash

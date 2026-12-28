@@ -1,9 +1,25 @@
-# JJ View
+# JJ View (ATM mod)
 
 **JJ View** brings the power of [Jujutsu (jj)](https://github.com/martinvonz/jj) version control directly into VS Code. Visualize your revision graph, manage changes, and streamline your workflow without leaving the editor.
 
 ![JJ View Overview](media/screenshots/scm-view.png)
 _JJ View Source Control & Interactive Revision Graph in VS Code (Theme: Default)._
+
+## Differences from JJ View
+
+This is a fork of [JJ View](https://github.com/brychanrobot/jj-view) 4.1.0. The upstream project does not maintain it; report problems with it to [the fork](https://github.com/misha-antonenko/jj-view).
+
+| Change | Details |
+| ------ | ------- |
+| Full pull request support | The GitHub Pull Requests extension works in `jj` repositories. See [Pull requests](#pull-requests-with-the-github-pull-requests-extension). |
+| Current line blame | The author, age and description of the change behind the current line, at the end of that line. Turn it off with `jj-view.showCurrentLineBlame`. |
+| Compact JJ Log | Commit rows are 22 px high instead of 28 px, and rows with a pull request 38 px instead of 48 px. |
+| No freeze from the file watcher on Linux | Affects `"jj-view.fileWatcherMode": "watch"`. See [Freezes on Linux](#freezes-on-linux) for the platforms that are covered. |
+| Separate comment buttons | JJ View's `Reply`, `Ack`, `Done` and `Resolve` no longer appear in the comments of other extensions. |
+
+Settings (`jj-view.*`), commands and keybindings have the same names as in JJ View, so your configuration carries over. For the same reason, **uninstall or disable JJ View before you install this extension**: the two cannot run side by side.
+
+The [standalone web app](#standalone-web-app) updates itself from the releases of the upstream project, which do not contain these changes.
 
 ## Features
 
@@ -43,7 +59,7 @@ Full integration with VS Code's Source Control view (SCM) and Jujutsu workflows:
 - **Navigation & History**: Quickly switch focus between parent and child revisions, and undo or redo `jj` operations with a single click.
 - **Squashing & Absorbing**: Squash whole revisions or individual files into parent or ancestor revisions, or automatically absorb changes into the mutable ancestor where they were introduced.
 - **Merge Conflicts**: Identify and resolve conflicts using VS Code's merge editor.
-- **Current Line Blame**: Shows the author, age, and description of the change that introduced the current line at the end of that line.
+- **Current Line Blame**: Shows the author, age, and description of the change that introduced the current line at the end of that line. It is hidden while the file has unsaved edits, because `jj` annotates saved content only.
 - **File Decorations**: Automatically highlights modified, added, conflicted, and ignored files in the Explorer with color-coded badges.
 
 ### 📝 Commit Details Panel
@@ -94,6 +110,8 @@ _Multi-File Diff editor reviewing changes across revisions (Theme: Autumn)._
 Install [GitHub Pull Requests](https://marketplace.visualstudio.com/items?itemName=GitHub.vscode-pull-request-github) to list, check out, review, comment on, create and merge pull requests in `jj` repositories. **JJ View** connects to it automatically.
 
 In a colocated repository, set `"git.enabled": false`. Otherwise VS Code's built-in Git extension opens the repository first, and the pull request extension works on Git's state.
+
+The repository needs a GitHub remote (`jj git remote list`), and you must be signed in to GitHub. While the _Pull Requests_ view has nothing to list, it shows _Git has been disabled in your settings_ with an _Enable Git_ button. Do not enable Git: the message only means that the list is empty. To check the connection, look for `[GitHub Pull Requests] Connected` in the _JJ View_ output channel.
 
 If review comments appear twice, set `"jj-view.codeForge.enableComments": false`: both extensions show them.
 
@@ -291,6 +309,10 @@ log = "trunk().." # Or any other revset you prefer for the graph view
 ### File Watcher Mode
 
 The `"watch"` mode uses [parcel-watcher](https://github.com/parcel-bundler/watcher) for native, event-driven file change detection instead of periodic polling. This is more efficient for large repos, but may require additional setup depending on your platform.
+
+#### Freezes on Linux
+
+Released versions of parcel-watcher up to 2.6.0 can block all extensions in a window: each interrupted wait leaks an `inotify` instance, and the watcher hangs once the per-user limit is reached. This extension contains a corrected watcher, but only for the Linux platform that the package was built on (processor architecture and C library, such as `arm64` with `glibc`). On other Linux platforms, keep the default `"polling"` mode. macOS and Windows do not use `inotify`.
 
 #### Linux — Increasing inotify watch limits
 

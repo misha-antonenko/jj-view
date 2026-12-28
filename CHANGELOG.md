@@ -1,5 +1,28 @@
 # Changelog
 
+## ATM mod (based on 4.1.0)
+
+### Features
+
+- **GitHub Pull Requests extension**:
+    - Connect `jj` repositories to the GitHub Pull Requests extension: list, check out, review, comment on, create and merge pull requests. The nearest bookmark at or below `@` acts as the current branch.
+    - Check out pull requests with `jj new`, so the current change stays intact. Pulling rebases the changes above the bookmark onto its new commit.
+- **Blame**:
+    - Show the author, age and description of the change that introduced the current line. Add the `jj-view.showCurrentLineBlame` setting to turn it off.
+- **JJ Log**:
+    - Make rows compact: 22 px instead of 28 px, and 38 px instead of 48 px with a pull request.
+
+### Fixes
+
+- **File Watcher**:
+    - Stop the `"watch"` mode from freezing all extensions on Linux. Only the Linux platform that the package was built on is covered.
+- **Comments**:
+    - Keep JJ View's comment buttons out of the comments of other extensions.
+
+### Chores & Internal
+
+- Rename the extension to JJ View (ATM mod) with the ID `MishaAntonenko.jj-view-atm-mod`. Settings, commands and keybindings keep their names.
+
 ## 4.1.0
 
 ### Features
