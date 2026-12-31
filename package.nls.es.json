@@ -90,6 +90,8 @@
     "command.showDetails.title": "Mostrar detalles",
     "command.discardChange.title": "Descartar cambio",
     "command.squashHunkIntoParent.title": "Hacer squash del bloque en el padre",
+    "command.squashHunkIntoChild.title": "Hacer squash del bloque en el hijo",
+    "command.absorbHunk.title": "Absorber el bloque",
     "command.squashFilesIntoChild.title": "Hacer squash de archivo(s) en el hijo",
     "command.squashFilesIntoParent.title": "Hacer squash de archivo(s) en el padre",
     "command.squashFilesIntoAncestor.title": "Hacer squash de archivo(s) en ancestro...",

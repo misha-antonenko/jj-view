@@ -89,6 +89,43 @@ test.describe('Quick Diff E2E', () => {
         await expect(peekView).not.toBeVisible({ timeout: 5000 });
     });
 
+    for (const { action, icon, revision } of [
+        { action: 'Squash into child', icon: '.codicon-repo-push', revision: 'child' },
+        { action: 'Absorb', icon: '.codicon-magnet', revision: 'base' },
+    ]) {
+        test(`${action} moves the hunk in the gutter peek view`, async ({ vscode }) => {
+            const testRepo = new TestRepo();
+            testRepo.init();
+            repo = testRepo;
+            const fileName = 'move-hunk-e2e.txt';
+            const ids = await buildGraph(testRepo, [
+                { label: 'root', description: 'root', files: { 'other.txt': 'other' } },
+                {
+                    label: 'base',
+                    description: 'base',
+                    parents: ['root'],
+                    files: { [fileName]: 'line 1\nline 2\nline 3\n' },
+                },
+                {
+                    label: 'wc',
+                    description: 'wc',
+                    parents: ['base'],
+                    files: { [fileName]: 'line 1\nline 2 modified\nline 3\n' },
+                },
+                { label: 'child', description: 'child', parents: ['wc'], files: { 'child.txt': 'child' } },
+            ]);
+            testRepo.edit(ids.wc.changeId);
+            const { page } = await vscode.openWorkspace(testRepo);
+            const editor = await openFileInEditor(vscode, page, fileName);
+            const { peekView } = await openGutterPeekView(page, editor);
+
+            await hoverAndClick(peekView, peekView.locator(icon));
+
+            await expect.poll(() => testRepo.getDiffSummary('@'), { timeout: 15000 }).not.toContain(fileName);
+            expect(testRepo.getFileContent(ids[revision].changeId, fileName)).toBe('line 1\nline 2 modified\nline 3\n');
+        });
+    }
+
     test('Discard middle-of-file deletion via gutter peek view', async ({ vscode }) => {
         repo = new TestRepo();
         repo.init();

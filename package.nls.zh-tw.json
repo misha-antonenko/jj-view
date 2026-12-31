@@ -90,6 +90,8 @@
     "command.showDetails.title": "顯示詳細資料",
     "command.discardChange.title": "捨棄變更",
     "command.squashHunkIntoParent.title": "將程式碼區塊壓縮至父提交",
+    "command.squashHunkIntoChild.title": "將程式碼區塊壓縮至子提交",
+    "command.absorbHunk.title": "吸收程式碼區塊 (Absorb)",
     "command.squashFilesIntoChild.title": "將檔案壓縮至子提交",
     "command.squashFilesIntoParent.title": "將檔案壓縮至父提交",
     "command.squashFilesIntoAncestor.title": "將檔案壓縮至祖先提交...",

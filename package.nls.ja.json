@@ -90,6 +90,8 @@
     "command.showDetails.title": "詳細を表示",
     "command.discardChange.title": "変更を破棄",
     "command.squashHunkIntoParent.title": "ハンクを親にスカッシュ",
+    "command.squashHunkIntoChild.title": "ハンクを子にスカッシュ",
+    "command.absorbHunk.title": "ハンクを吸収 (Absorb)",
     "command.squashFilesIntoChild.title": "ファイルを子にスカッシュ",
     "command.squashFilesIntoParent.title": "ファイルを親にスカッシュ",
     "command.squashFilesIntoAncestor.title": "ファイルを祖先にスカッシュ...",

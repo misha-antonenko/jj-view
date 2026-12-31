@@ -600,6 +600,18 @@
                 "icon": "$(repo-pull)"
             },
             {
+                "command": "jj-view.squashHunkIntoChild",
+                "title": "%command.squashHunkIntoChild.title%",
+                "category": "JJ View",
+                "icon": "$(repo-push)"
+            },
+            {
+                "command": "jj-view.absorbHunk",
+                "title": "%command.absorbHunk.title%",
+                "category": "JJ View",
+                "icon": "$(magnet)"
+            },
+            {
                 "command": "jj-view.squashFilesIntoChild",
                 "title": "%command.squashFilesIntoChild.title%",
                 "category": "JJ View",
@@ -921,6 +933,14 @@
                 },
                 {
                     "command": "jj-view.squashHunkIntoParent",
+                    "when": "false"
+                },
+                {
+                    "command": "jj-view.squashHunkIntoChild",
+                    "when": "false"
+                },
+                {
+                    "command": "jj-view.absorbHunk",
                     "when": "false"
                 },
                 {
@@ -1383,13 +1403,23 @@
             "scm/change/title": [
                 {
                     "command": "jj-view.discardChange",
-                    "group": "navigation",
+                    "group": "navigation@1",
                     "when": "originalResourceScheme == 'jj-view'"
                 },
                 {
                     "command": "jj-view.squashHunkIntoParent",
-                    "group": "navigation",
+                    "group": "navigation@2",
                     "when": "originalResourceScheme == 'jj-view' && jj.parentMutable"
+                },
+                {
+                    "command": "jj-view.squashHunkIntoChild",
+                    "group": "navigation@3",
+                    "when": "originalResourceScheme == 'jj-view' && jj.editor.revisionMutable"
+                },
+                {
+                    "command": "jj-view.absorbHunk",
+                    "group": "navigation@4",
+                    "when": "originalResourceScheme == 'jj-view' && jj.editor.allowAbsorb"
                 }
             ],
             "editor/title": [

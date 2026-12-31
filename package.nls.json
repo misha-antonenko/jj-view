@@ -90,6 +90,8 @@
     "command.showDetails.title": "Show Details",
     "command.discardChange.title": "Discard Change",
     "command.squashHunkIntoParent.title": "Squash Hunk into Parent",
+    "command.squashHunkIntoChild.title": "Squash Hunk into Child",
+    "command.absorbHunk.title": "Absorb Hunk",
     "command.squashFilesIntoChild.title": "Squash File(s) into Child",
     "command.squashFilesIntoParent.title": "Squash File(s) into Parent",
     "command.squashFilesIntoAncestor.title": "Squash File(s) into Ancestor...",

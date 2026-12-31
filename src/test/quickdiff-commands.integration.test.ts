@@ -12,7 +12,7 @@ import { squashHunkIntoParentCommand } from '../core/commands/squash-selection';
 import type { CommentsManager } from '../core/comments-manager';
 import { Uri } from '../core/uri-utils';
 import { createDiscardChangePayload } from '../vscode/payloads/discard-change.payload';
-import { createSquashHunkIntoParentPayload } from '../vscode/payloads/squash-selection.payload';
+import { createHunkPayload } from '../vscode/payloads/squash-selection.payload';
 import type { VsCodeScmProvider } from '../vscode/providers/vscode-scm-provider';
 import { createIntegrationCommandContext, createTestRepositoryContext, waitUntil } from './integration-test-utils';
 import { buildGraph, TestRepo } from './test-repo';
@@ -243,7 +243,7 @@ suite('Quick Diff Commands Integration Test', () => {
 
         // Execute Squash Command
         const cmdCtx = createIntegrationCommandContext(scmProvider, createMock<CommentsManager>({}));
-        const payload = createSquashHunkIntoParentPayload([fileUri, changes, 0]);
+        const payload = createHunkPayload([fileUri, changes, 0]);
         await squashHunkIntoParentCommand(cmdCtx, payload);
 
         // Verify Parent has modified content

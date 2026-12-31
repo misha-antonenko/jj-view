@@ -50,7 +50,7 @@ import {
     createSquashRevisionIntoAncestorPayload,
     createSquashRevisionIntoParentPayload,
 } from '../vscode/payloads/squash-revision.payload';
-import { createSelectionPayload, createSquashHunkIntoParentPayload } from '../vscode/payloads/squash-selection.payload';
+import { createHunkPayload, createSelectionPayload } from '../vscode/payloads/squash-selection.payload';
 import { createToggleDiffEditablePayload } from '../vscode/payloads/toggle-diff-editable.payload';
 import { createUploadPayload, createUploadStackPayload } from '../vscode/payloads/upload.payload';
 import {
@@ -543,7 +543,7 @@ describe('vscode payloads', () => {
     });
 
     describe('squash selection payloads', () => {
-        it('createSquashHunkIntoParentPayload extracts uri and ranges', () => {
+        it('createHunkPayload extracts uri and ranges', () => {
             const uri = Uri.file('/test/file.txt');
             const changes = [
                 {
@@ -553,7 +553,7 @@ describe('vscode payloads', () => {
                     modifiedEndLineNumber: 2,
                 },
             ];
-            const payload = createSquashHunkIntoParentPayload([uri, changes, 0]);
+            const payload = createHunkPayload([uri, changes, 0]);
             expect(payload.uri?.fsPath).toBeSameFsPath(uri.fsPath);
             expect(payload.ranges).toEqual([{ startLine: 1, endLine: 1 }]);
         });

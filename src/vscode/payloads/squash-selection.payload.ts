@@ -7,7 +7,7 @@ import { isLineChangeArray } from '../../core/commands/command-utils';
 import type { SelectionPayload } from '../../core/commands/squash-selection';
 import type { Uri } from '../../core/uri-utils';
 
-export function createSquashHunkIntoParentPayload(args: unknown[]): SelectionPayload {
+export function createHunkPayload(args: unknown[]): SelectionPayload {
     const uri = args[0] as Uri | undefined;
     const changes = args[1];
     const index = args[2] as number | undefined;

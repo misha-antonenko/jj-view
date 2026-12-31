@@ -90,6 +90,8 @@
     "command.showDetails.title": "显示详情",
     "command.discardChange.title": "丢弃更改",
     "command.squashHunkIntoParent.title": "将代码块压缩到父提交",
+    "command.squashHunkIntoChild.title": "将代码块压缩到子提交",
+    "command.absorbHunk.title": "吸收代码块 (Absorb)",
     "command.squashFilesIntoChild.title": "将文件压缩到子提交",
     "command.squashFilesIntoParent.title": "将文件压缩到父提交",
     "command.squashFilesIntoAncestor.title": "将文件压缩到祖先提交...",

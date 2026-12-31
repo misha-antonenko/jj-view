@@ -90,6 +90,8 @@
     "command.showDetails.title": "Afficher les détails",
     "command.discardChange.title": "Annuler le changement",
     "command.squashHunkIntoParent.title": "Squasher le bloc dans le parent",
+    "command.squashHunkIntoChild.title": "Squasher le bloc dans l'enfant",
+    "command.absorbHunk.title": "Absorber le bloc",
     "command.squashFilesIntoChild.title": "Squasher le(s) fichier(s) dans l'enfant",
     "command.squashFilesIntoParent.title": "Squasher le(s) fichier(s) dans le parent",
     "command.squashFilesIntoAncestor.title": "Squasher le(s) fichier(s) dans l'ancêtre...",

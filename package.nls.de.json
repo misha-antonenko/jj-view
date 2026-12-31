@@ -90,6 +90,8 @@
     "command.showDetails.title": "Details anzeigen",
     "command.discardChange.title": "Änderung verwerfen",
     "command.squashHunkIntoParent.title": "Abschnitt in übergeordneten Commit squashen",
+    "command.squashHunkIntoChild.title": "Abschnitt in untergeordneten Commit squashen",
+    "command.absorbHunk.title": "Abschnitt absorbieren",
     "command.squashFilesIntoChild.title": "Datei(en) in untergeordneten Commit squashen",
     "command.squashFilesIntoParent.title": "Datei(en) in übergeordneten Commit squashen",
     "command.squashFilesIntoAncestor.title": "Datei(en) in Vorgänger squashen...",

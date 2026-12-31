@@ -90,6 +90,8 @@
     "command.showDetails.title": "세부 정보 표시",
     "command.discardChange.title": "변경 사항 취소",
     "command.squashHunkIntoParent.title": "변경 블록(Hunk)을 부모에 스쿼시",
+    "command.squashHunkIntoChild.title": "변경 블록(Hunk)을 자식에 스쿼시",
+    "command.absorbHunk.title": "변경 블록(Hunk) 흡수(Absorb)",
     "command.squashFilesIntoChild.title": "파일을 자식에 스쿼시",
     "command.squashFilesIntoParent.title": "파일을 부모에 스쿼시",
     "command.squashFilesIntoAncestor.title": "파일을 조상에 스쿼시...",

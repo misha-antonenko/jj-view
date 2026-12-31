@@ -133,7 +133,7 @@ import {
     createSquashRevisionIntoAncestorPayload,
     createSquashRevisionIntoParentPayload,
 } from './payloads/squash-revision.payload';
-import { createSelectionPayload, createSquashHunkIntoParentPayload } from './payloads/squash-selection.payload';
+import { createHunkPayload, createSelectionPayload } from './payloads/squash-selection.payload';
 import { createToggleDiffEditablePayload } from './payloads/toggle-diff-editable.payload';
 import { createUploadPayload, createUploadStackPayload } from './payloads/upload.payload';
 import { createViewFileAtRevisionPayload } from './payloads/view-file-at-revision.payload';
@@ -403,11 +403,9 @@ export function registerCommands(options: RegisterCommandsOptions): void {
             workspaceOpenInNewWindowCommand,
         ),
         registerCommandWithPayload('jj-view.discardChange', createDiscardChangePayload, discardChangeCommand),
-        registerCommandWithPayload(
-            'jj-view.squashHunkIntoParent',
-            createSquashHunkIntoParentPayload,
-            squashHunkIntoParentCommand,
-        ),
+        registerCommandWithPayload('jj-view.squashHunkIntoParent', createHunkPayload, squashHunkIntoParentCommand),
+        registerCommandWithPayload('jj-view.squashHunkIntoChild', createHunkPayload, squashSelectionIntoChildCommand),
+        registerCommandWithPayload('jj-view.absorbHunk', createHunkPayload, absorbSelectionCommand),
         registerCommandWithPayload(
             'jj-view.rebaseOntoSelected',
             createRebaseOntoSelectedPayload,
