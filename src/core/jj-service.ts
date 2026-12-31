@@ -2628,29 +2628,52 @@ export class JjService {
     }
 
     /**
-     * Squash specific line ranges (selection) from a file to its parent revision.
-     *
-     * @param filePath Path to the file (absolute or relative to the workspace root).
-     * @param ranges 0-indexed line ranges in the 'revision' to move. Rejects if they contain no changes.
-     *     Ranges that contain every change of the file move its deletion, too.
-     * @param revision The revision to move changes from (default: @).
+     * Moves the changes in line ranges of a file from a revision to its parent.
      */
     async squashSelectionIntoParent(filePath: string, ranges: SelectionRange[], revision: string = '@'): Promise<void> {
+        await this.runOnSelection('squash', ['--into', `${revision}-`], { filePath, ranges, revision });
+    }
+
+    /**
+     * Moves the changes in line ranges of a file from a revision to `childRevision`, or to a new child
+     * without a description if `childRevision` is undefined. The revision must not have children in that case.
+     * Creating a new child preserves the revision even if it becomes empty.
+     */
+    async squashSelectionIntoChild(
+        filePath: string,
+        ranges: SelectionRange[],
+        revision: string,
+        childRevision: string | undefined,
+    ): Promise<void> {
+        const destinationArgs =
+            childRevision === undefined ? ['--insert-after', revision, '--keep-emptied'] : ['--into', childRevision];
+        await this.runOnSelection('squash', destinationArgs, { filePath, ranges, revision });
+    }
+
+    /**
+     * Runs a command that moves changes out of `selection.revision`, restricted to the changes in
+     * `selection.ranges`: 0-indexed line ranges of the file in that revision.
+     * If the ranges contain every change of the file, its creation, deletion and mode move, too.
+     * Rejects if the ranges contain no changes.
+     */
+    private async runOnSelection(
+        command: 'squash',
+        destinationArgs: string[],
+        selection: { filePath: string; ranges: SelectionRange[]; revision: string },
+    ): Promise<JjCommandOutput> {
+        const { filePath, ranges, revision } = selection;
+        const label = `${command}Selection`;
         return this.runMutation(async () => {
-            const parentRev = `${revision}-`;
             const repoRelPath = normalizeRepoSeparators(await this.toRepoRelative(filePath), this._pathPlatform);
+            const pathArgs = ['--', formatRootFileFileset(repoRelPath)];
             const shouldSnapshotWorkingCopy = revision === '@';
             let diffOutput: string;
             try {
-                diffOutput = await this.runInternal(
-                    'diff',
-                    ['--git', '-r', revision, '--', formatRootFileFileset(repoRelPath)],
-                    {
-                        useCachedSnapshot: !shouldSnapshotWorkingCopy,
-                        trim: false,
-                        label: 'squashSelectionIntoParent:diff',
-                    },
-                );
+                diffOutput = await this.runInternal('diff', ['--git', '-r', revision, ...pathArgs], {
+                    useCachedSnapshot: !shouldSnapshotWorkingCopy,
+                    trim: false,
+                    label: `${label}:diff`,
+                });
             } finally {
                 if (shouldSnapshotWorkingCopy) {
                     // Always invalidate after a snapshotting diff so caches populated at an
@@ -2660,42 +2683,39 @@ export class JjService {
                 }
             }
             const { left: baseContent, right: fullContent } = await this.getDiffContent(revision, filePath);
-
             const wantedContent = PatchHelper.applySelectedLines(baseContent, diffOutput, ranges);
             if (diffOutput === '' || (wantedContent === baseContent && wantedContent !== fullContent)) {
                 throw new Error(t('The selection contains no changes.'));
             }
-            if (wantedContent === fullContent) {
-                await this.runInternal(
-                    'squash',
-                    ['--from', revision, '--into', parentRev, '--', formatRootFileFileset(repoRelPath)],
-                    { isMutation: true, label: 'squashSelectionIntoParent' },
-                );
-                return;
-            }
 
-            await this.runPartialSquash(revision, parentRev, filePath, wantedContent, repoRelPath);
+            const run = (toolArgs: string[]) =>
+                this.runInternalWithOutput(
+                    command,
+                    ['--from', revision, ...destinationArgs, ...toolArgs, ...pathArgs],
+                    { isMutation: true, label },
+                );
+            return wantedContent === fullContent ? run([]) : this.withPartialDiffTool(wantedContent, repoRelPath, run);
         });
     }
 
-    private async runPartialSquash(
-        fromRev: string,
-        intoRev: string,
-        filePath: string,
+    /**
+     * Calls `run` with the arguments that make an interactive jj command select the changes of a file
+     * that lead to `wantedContent`.
+     */
+    private async withPartialDiffTool<T>(
         wantedContent: string,
-        precomputedRepoRelPath?: string,
-    ): Promise<void> {
+        repoRelPath: string,
+        run: (toolArgs: string[]) => Promise<T>,
+    ): Promise<T> {
         const hostPlatform = this.system.platform;
-        const repoRelPath =
-            precomputedRepoRelPath ?? normalizeRepoSeparators(await this.toRepoRelative(filePath), this._pathPlatform);
         const tmpDir = await this.system.fs.mkdtemp(
-            pathJoin([this.system.fs.tempDir, 'jj-partial-squash-'], hostPlatform),
+            pathJoin([this.system.fs.tempDir, 'jj-partial-diff-'], hostPlatform),
         );
         const tmpFile = pathJoin([tmpDir, 'wanted_content'], hostPlatform);
 
         try {
             await this.system.fs.writeTextFile(tmpFile, wantedContent);
-            const toolName = 'partial-squash';
+            const toolName = 'partial-diff';
             const helper = await this.system.process.getHelperCommand('batch-edit');
             const toolConfig = this.getToolConfigArgs(
                 toolName,
@@ -2703,21 +2723,7 @@ export class JjService {
                 ['$left', '$right', pathNormalize(tmpFile, hostPlatform), repoRelPath],
                 'edit',
             );
-
-            // squash --from X --into Y --tool ...
-            const args = [
-                '--from',
-                fromRev,
-                '--into',
-                intoRev,
-                '--tool',
-                toolName,
-                ...toolConfig,
-                '--',
-                formatRootFileFileset(repoRelPath),
-            ];
-
-            await this.runInternal('squash', args, { isMutation: true, label: 'squashSelectionIntoParent' });
+            return await run(['--tool', toolName, ...toolConfig]);
         } finally {
             await this.system.fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
         }

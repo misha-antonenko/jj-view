@@ -10,7 +10,7 @@ import type { JjRepositoryManager } from '../../core/jj-repository-manager';
 import type { JjLogEntry } from '../../core/jj-types';
 import { getRevisionFromUri, isParentSideUri, type Uri } from '../../core/uri-utils';
 import { toError } from '../../utils/error-utils';
-import { canSquashCommit } from '../../utils/jj-utils';
+import { canSquashCommit, isMutableCommit } from '../../utils/jj-utils';
 import type { LoggerChannel } from '../../utils/output-channel';
 
 /**
@@ -45,10 +45,16 @@ export class VsCodeEditorRevisionContext implements vscode.Disposable {
         if (update !== this._latestUpdate) {
             return;
         }
-        await this._commands.setContextKey(
-            JjContextKey.EditorParentMutable,
-            revision !== undefined && canSquashCommit(revision),
-        );
+        await Promise.all([
+            this._commands.setContextKey(
+                JjContextKey.EditorRevisionMutable,
+                revision !== undefined && isMutableCommit(revision),
+            ),
+            this._commands.setContextKey(
+                JjContextKey.EditorParentMutable,
+                revision !== undefined && canSquashCommit(revision),
+            ),
+        ]);
     }
 
     dispose(): void {

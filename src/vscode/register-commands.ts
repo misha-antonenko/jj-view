@@ -61,7 +61,11 @@ import {
     squashRevisionIntoParentCommand,
     squashRevisionIntoParentKeepMessageCommand,
 } from '../core/commands/squash-revision';
-import { squashHunkIntoParentCommand, squashSelectionIntoParentCommand } from '../core/commands/squash-selection';
+import {
+    squashHunkIntoParentCommand,
+    squashSelectionIntoChildCommand,
+    squashSelectionIntoParentCommand,
+} from '../core/commands/squash-selection';
 import { syncCommand } from '../core/commands/sync';
 import { disableDiffEditingCommand, enableDiffEditingCommand } from '../core/commands/toggle-diff-editable';
 import { undoCommand } from '../core/commands/undo';
@@ -129,10 +133,7 @@ import {
     createSquashRevisionIntoAncestorPayload,
     createSquashRevisionIntoParentPayload,
 } from './payloads/squash-revision.payload';
-import {
-    createSquashHunkIntoParentPayload,
-    createSquashSelectionIntoParentPayload,
-} from './payloads/squash-selection.payload';
+import { createSelectionPayload, createSquashHunkIntoParentPayload } from './payloads/squash-selection.payload';
 import { createToggleDiffEditablePayload } from './payloads/toggle-diff-editable.payload';
 import { createUploadPayload, createUploadStackPayload } from './payloads/upload.payload';
 import { createViewFileAtRevisionPayload } from './payloads/view-file-at-revision.payload';
@@ -299,8 +300,13 @@ export function registerCommands(options: RegisterCommandsOptions): void {
         registerCommandWithPayload('jj-view.setDescription', createSetDescriptionPayload, setDescriptionCommand),
         registerCommandWithPayload(
             'jj-view.squashSelectionIntoParent',
-            () => createSquashSelectionIntoParentPayload(vscode.window.activeTextEditor),
+            () => createSelectionPayload(vscode.window.activeTextEditor),
             squashSelectionIntoParentCommand,
+        ),
+        registerCommandWithPayload(
+            'jj-view.squashSelectionIntoChild',
+            () => createSelectionPayload(vscode.window.activeTextEditor),
+            squashSelectionIntoChildCommand,
         ),
         registerCommand('jj-view.refresh', refreshCommand),
         registerCommandWithPayload('jj-view.openFile', createOpenFilePayload, openFileCommand),

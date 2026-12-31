@@ -81,6 +81,7 @@
     "command.newBeforeNoEdit.title": "Novo Antes (Sem Editar)",
     "command.newAfterNoEdit.title": "Novo Depois (Sem Editar)",
     "command.squashSelectionIntoParent.title": "Fazer Squash da Seleção no Pai",
+    "command.squashSelectionIntoChild.title": "Fazer Squash da Seleção no Filho",
     "command.openMergeEditor.title": "Abrir Editor de Merge",
     "command.completeSquashRevision.title": "Concluir Squash da Revisão",
     "command.rebaseOntoSelected.title": "Fazer Rebase sobre o Selecionado",

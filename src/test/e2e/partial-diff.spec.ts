@@ -60,6 +60,20 @@ test.describe('Partial diff E2E', () => {
         expect(repo.getFileContent('@', FILE_NAME)).toBe(FULL_CONTENT);
     });
 
+    test('squashes the hunk at the cursor into a new child', async ({ vscode }) => {
+        const { repo } = await buildStack();
+        const { page } = await vscode.openWorkspace(repo);
+        await focusSCM(page);
+        await openScmDiff(page, FILE_NAME, /Working Copy/);
+
+        await openContextMenu(page, 'modified', 'line 4 modified');
+        await clickContextMenuItem(page, 'Squash Selection into Child');
+
+        await expect.poll(() => repo.readFile(FILE_NAME), { timeout: 15000 }).toBe(FIRST_CHANGE_CONTENT);
+        const [child] = repo.getChildren('@');
+        expect(repo.getFileContent(child, FILE_NAME)).toBe(FULL_CONTENT);
+    });
+
     test('offers no action on the parent side', async ({ vscode }) => {
         const { repo } = await buildStack();
         const { page } = await vscode.openWorkspace(repo, { 'diffEditor.useInlineViewWhenSpaceIsLimited': false });
@@ -68,7 +82,7 @@ test.describe('Partial diff E2E', () => {
 
         const menu = await openContextMenu(page, 'original', 'line 4');
 
-        await expect(menu).not.toContainText('Squash Selection into Parent');
+        await expect(menu).not.toContainText('Squash Selection');
     });
 
     test('offers squash into parent in the command palette', async ({ vscode }) => {

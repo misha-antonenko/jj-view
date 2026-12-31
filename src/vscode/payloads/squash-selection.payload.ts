@@ -44,7 +44,7 @@ function endsBeforeLine({ start, end }: vscode.Selection): boolean {
     return end.character === 0 && end.line > start.line;
 }
 
-export function createSquashSelectionIntoParentPayload(editor?: vscode.TextEditor): SelectionPayload {
+export function createSelectionPayload(editor?: vscode.TextEditor): SelectionPayload {
     if (!editor) {
         return {};
     }

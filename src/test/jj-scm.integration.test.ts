@@ -28,7 +28,7 @@ import { createSetDescriptionPayload } from '../vscode/payloads/describe.payload
 import { createOpenMergeEditorPayload } from '../vscode/payloads/merge-editor.payload';
 import { createSquashFilesIntoParentPayload } from '../vscode/payloads/squash-files.payload';
 import { createSquashRevisionIntoParentPayload } from '../vscode/payloads/squash-revision.payload';
-import { createSquashSelectionIntoParentPayload } from '../vscode/payloads/squash-selection.payload';
+import { createSelectionPayload } from '../vscode/payloads/squash-selection.payload';
 import type { VsCodeScmProvider } from '../vscode/providers/vscode-scm-provider';
 import {
     createIntegrationCommandContext,
@@ -372,7 +372,7 @@ suite('JJ SCM Provider Integration Test', () => {
         editor.selection = new vscode.Selection(range.start, range.end);
 
         const cmdCtx = createIntegrationCommandContext(scmProvider, createMock<CommentsManager>({}));
-        await squashSelectionIntoParentCommand(cmdCtx, createSquashSelectionIntoParentPayload(editor));
+        await squashSelectionIntoParentCommand(cmdCtx, createSelectionPayload(editor));
 
         // Parent should be: A\nB_mod\nC (B_mod moved, C_mod stays in WC so Parent has original C)
         const parentContent = repo.getFileContent('@-', 'partial-move.txt');

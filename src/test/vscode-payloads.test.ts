@@ -50,10 +50,7 @@ import {
     createSquashRevisionIntoAncestorPayload,
     createSquashRevisionIntoParentPayload,
 } from '../vscode/payloads/squash-revision.payload';
-import {
-    createSquashHunkIntoParentPayload,
-    createSquashSelectionIntoParentPayload,
-} from '../vscode/payloads/squash-selection.payload';
+import { createSelectionPayload, createSquashHunkIntoParentPayload } from '../vscode/payloads/squash-selection.payload';
 import { createToggleDiffEditablePayload } from '../vscode/payloads/toggle-diff-editable.payload';
 import { createUploadPayload, createUploadStackPayload } from '../vscode/payloads/upload.payload';
 import {
@@ -565,7 +562,7 @@ describe('vscode payloads', () => {
             { name: 'a selection', end: { line: 2, character: 3 }, isEmpty: false, endLine: 2 },
             { name: 'whole lines', end: { line: 2, character: 0 }, isEmpty: false, endLine: 1 },
             { name: 'a cursor', end: { line: 0, character: 0 }, isEmpty: true, endLine: 0 },
-        ])('createSquashSelectionIntoParentPayload extracts $name', ({ end, isEmpty, endLine }) => {
+        ])('createSelectionPayload extracts $name', ({ end, isEmpty, endLine }) => {
             const uri = Uri.file('/test/file.txt');
             const editor = createMock<vscode.TextEditor>({
                 document: createMock<vscode.TextDocument>({ uri }),
@@ -577,7 +574,7 @@ describe('vscode payloads', () => {
                     }),
                 ],
             });
-            const payload = createSquashSelectionIntoParentPayload(editor);
+            const payload = createSelectionPayload(editor);
             expect(payload.uri?.fsPath).toBeSameFsPath(uri.fsPath);
             expect(payload.ranges).toEqual([{ startLine: 0, endLine, isCursor: isEmpty }]);
         });

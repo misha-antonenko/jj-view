@@ -81,6 +81,7 @@
     "command.newBeforeNoEdit.title": "Neu davor (ohne Bearbeitung)",
     "command.newAfterNoEdit.title": "Neu danach (ohne Bearbeitung)",
     "command.squashSelectionIntoParent.title": "Auswahl in übergeordneten Commit squashen",
+    "command.squashSelectionIntoChild.title": "Auswahl in untergeordneten Commit squashen",
     "command.openMergeEditor.title": "Merge-Editor öffnen",
     "command.completeSquashRevision.title": "Squash der Revision abschließen",
     "command.rebaseOntoSelected.title": "Auf Auswahl rebasen",

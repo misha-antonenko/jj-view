@@ -67,16 +67,17 @@ describe('VsCodeEditorRevisionContext', () => {
     }
 
     test.each([
-        { label: 'trunk', isParentMutable: false },
-        { label: 'bottom', isParentMutable: false },
-        { label: 'top', isParentMutable: true },
-        { label: 'merge', isParentMutable: false },
-    ])('describes the diffed revision $label', async ({ label, isParentMutable }) => {
+        { label: 'trunk', isMutable: false, isParentMutable: false },
+        { label: 'bottom', isMutable: true, isParentMutable: false },
+        { label: 'top', isMutable: true, isParentMutable: true },
+        { label: 'merge', isMutable: true, isParentMutable: false },
+    ])('describes the diffed revision $label', async ({ label, isMutable, isParentMutable }) => {
         openEditor(getDiffUris(label).rightUri);
 
         await revisionContext.update();
 
         expect(contextKeys.get(JjContextKey.EditorParentMutable)).toBe(isParentMutable);
+        expect(contextKeys.get(JjContextKey.EditorRevisionMutable)).toBe(isMutable);
     });
 
     test('describes the working copy for a file on disk', async () => {
@@ -98,5 +99,6 @@ describe('VsCodeEditorRevisionContext', () => {
         await revisionContext.update();
 
         expect(contextKeys.get(JjContextKey.EditorParentMutable)).toBe(false);
+        expect(contextKeys.get(JjContextKey.EditorRevisionMutable)).toBe(false);
     });
 });

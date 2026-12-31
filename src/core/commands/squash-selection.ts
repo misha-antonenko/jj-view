@@ -8,6 +8,7 @@ import { showJjError } from '../host/ui-helpers';
 import { t } from '../l10n';
 import type { SelectionRange } from '../patch-helper';
 import { getFsPathFromUri, getRevisionFromUri, isParentSideUri, type Uri } from '../uri-utils';
+import { promptForChild } from './squash-files';
 
 export interface SelectionPayload {
     uri?: Uri;
@@ -60,5 +61,20 @@ export async function squashSelectionIntoParentCommand(ctx: CommandContext, payl
         errorPrefix: t('Failed to squash selection'),
         refreshReason: 'after squash selection into parent',
         move: (filePath, ranges, revision) => ctx.repo.jj.squashSelectionIntoParent(filePath, ranges, revision),
+    });
+}
+
+export async function squashSelectionIntoChildCommand(ctx: CommandContext, payload?: SelectionPayload): Promise<void> {
+    await moveSelection(ctx, payload, {
+        errorPrefix: t('Failed to squash selection'),
+        refreshReason: 'after squash selection into child',
+        move: async (filePath, ranges, revision) => {
+            const children = await ctx.repo.jj.getChildren(revision);
+            const child = children.length > 1 ? await promptForChild(ctx, revision) : children[0];
+            if (children.length > 1 && !child) {
+                return;
+            }
+            await ctx.repo.jj.squashSelectionIntoChild(filePath, ranges, revision, child);
+        },
     });
 }

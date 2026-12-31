@@ -84,6 +84,15 @@ export async function squashFilesIntoAncestorCommand(
     }
 }
 
+export async function promptForChild(ctx: CommandContext, revision: string): Promise<string | undefined> {
+    return promptForRevision(ctx.host.ui, ctx.repo.jj, {
+        placeHolder: t('Select child commit for {0}', revision),
+        revisionQuery: RevisionQuery.children(revision),
+        repoRoot: ctx.repo.rootUri,
+        nav: ctx.host.nav,
+    });
+}
+
 export async function squashFilesIntoChildCommand(
     ctx: CommandContext,
     payload?: SquashFilesIntoChildPayload,
@@ -110,12 +119,7 @@ export async function squashFilesIntoChildCommand(
             } else if (children.length === 1) {
                 targetChild = children[0];
             } else {
-                targetChild = await promptForRevision(ctx.host.ui, ctx.repo.jj, {
-                    placeHolder: t('Select child commit for {0}', revision),
-                    revisionQuery: RevisionQuery.children(revision),
-                    repoRoot: ctx.repo.rootUri,
-                    nav: ctx.host.nav,
-                });
+                targetChild = await promptForChild(ctx, revision);
             }
         }
 

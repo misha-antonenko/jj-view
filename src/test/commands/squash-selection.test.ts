@@ -7,13 +7,17 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { squashHunkIntoParentCommand, squashSelectionIntoParentCommand } from '../../core/commands/squash-selection';
+import {
+    squashHunkIntoParentCommand,
+    squashSelectionIntoChildCommand,
+    squashSelectionIntoParentCommand,
+} from '../../core/commands/squash-selection';
 import type { JjRepository } from '../../core/jj-repository';
 import { JjService, NO_OP_LOGGER } from '../../core/jj-service';
 import { createDiffUris, Uri } from '../../core/uri-utils';
 import { FakeCommandContext } from '../fake-host-environment';
 import { ScopedSymlink, ScopedTempDir } from '../scoped-helpers';
-import { buildGraph, TestRepo } from '../test-repo';
+import { buildGraph, type CommitId, TestRepo } from '../test-repo';
 import { createMock } from '../test-utils';
 
 describe('squash-selection commands', () => {
@@ -453,6 +457,120 @@ describe('squash-selection commands', () => {
 
             expect(repo.getFileContent('@-', fileName)).toBe(expected);
             expect(repo.getFileContent('@', fileName)).toBe(child);
+        });
+    });
+
+    describe('squashSelectionIntoChildCommand', () => {
+        const fileName = 'file.txt';
+        const parentContent = '1\n2\n3\n4\n5\n';
+        const sourceContent = 'one\n2\n3\n4\nfive\n';
+        const contentWithoutFirstChange = '1\n2\n3\n4\nfive\n';
+        const firstLine = [{ startLine: 0, endLine: 0 }];
+
+        async function buildSource(childLabels: string[]): Promise<Record<string, CommitId>> {
+            const ids = await buildGraph(repo, [
+                { label: 'parent', description: 'parent', files: { [fileName]: parentContent } },
+                {
+                    label: 'source',
+                    description: 'source',
+                    parents: ['parent'],
+                    files: { [fileName]: sourceContent },
+                },
+                ...childLabels.map((label) => ({
+                    label,
+                    description: label,
+                    parents: ['source'],
+                    files: { [`${label}.txt`]: label },
+                })),
+            ]);
+            repo.edit(ids.source.changeId);
+            return ids;
+        }
+
+        test('moves the selection of the working copy into the only child', async () => {
+            const ids = await buildSource(['child']);
+
+            await squashSelectionIntoChildCommand(ctx, {
+                uri: Uri.file(path.join(repo.path, fileName)),
+                ranges: firstLine,
+            });
+
+            expect(repo.readFile(fileName)).toBe(contentWithoutFirstChange);
+            expect(repo.getFileContent(ids.child.changeId, fileName)).toBe(sourceContent);
+            expect(repo.getDescription(ids.child.changeId).trim()).toBe('child');
+        });
+
+        test('moves the selection of another revision into its child', async () => {
+            const ids = await buildSource(['child']);
+            repo.edit(ids.child.changeId);
+            const { rightUri } = createDiffUris({ path: fileName, status: 'modified' }, ids.source.changeId, repo.path);
+
+            await squashSelectionIntoChildCommand(ctx, { uri: rightUri, ranges: firstLine });
+
+            expect(repo.getFileContent(ids.source.changeId, fileName)).toBe(contentWithoutFirstChange);
+            expect(repo.readFile(fileName)).toBe(sourceContent);
+        });
+
+        test('moves the selection into the picked child', async () => {
+            const ids = await buildSource(['first', 'second']);
+            ctx.host.ui.setNextRevisionPromptResponse(ids.second.changeId);
+
+            await squashSelectionIntoChildCommand(ctx, {
+                uri: Uri.file(path.join(repo.path, fileName)),
+                ranges: firstLine,
+            });
+
+            expect(repo.getFileContent(ids.second.changeId, fileName)).toBe(sourceContent);
+            expect(repo.getFileContent(ids.first.changeId, fileName)).toBe(contentWithoutFirstChange);
+        });
+
+        test('changes nothing if no child is picked', async () => {
+            await buildSource(['first', 'second']);
+            ctx.host.ui.setNextRevisionPromptResponse(undefined);
+
+            await squashSelectionIntoChildCommand(ctx, {
+                uri: Uri.file(path.join(repo.path, fileName)),
+                ranges: firstLine,
+            });
+
+            expect(repo.readFile(fileName)).toBe(sourceContent);
+        });
+
+        test.each([
+            { name: 'a part', ranges: firstLine, remaining: contentWithoutFirstChange },
+            { name: 'everything', ranges: [{ startLine: 0, endLine: 4 }], remaining: parentContent },
+        ])('moves $name into a new child in one operation', async ({ ranges, remaining }) => {
+            const ids = await buildSource([]);
+            await jj.snapshotWorkingCopy();
+            const operation = repo.getCurrentOperationId();
+
+            await squashSelectionIntoChildCommand(ctx, { uri: Uri.file(path.join(repo.path, fileName)), ranges });
+
+            expect(repo.getOperationsSince(operation)).toHaveLength(1);
+            expect(repo.getWorkingCopyId()).toBe(repo.getChangeId(ids.source.changeId));
+            expect(repo.getDescription(ids.source.changeId).trim()).toBe('source');
+            expect(repo.readFile(fileName)).toBe(remaining);
+            const [child, ...others] = repo.getChildren('@');
+            expect(others).toEqual([]);
+            expect(repo.getFileContent(child, fileName)).toBe(sourceContent);
+            expect(repo.getDescription(child).trim()).toBe('');
+        });
+
+        test('moves the deletion of a file into a new child without a conflict', async () => {
+            await buildSource([]);
+            repo.new();
+            repo.deleteFile(fileName);
+            repo.snapshot();
+            const { rightUri } = createDiffUris({ path: fileName, status: 'deleted' }, '@', repo.path);
+
+            await squashSelectionIntoChildCommand(ctx, {
+                uri: rightUri,
+                ranges: [{ startLine: 0, endLine: 0, isCursor: true }],
+            });
+
+            expect(repo.readFile(fileName)).toBe(sourceContent);
+            const [child] = repo.getChildren('@');
+            expect(repo.listFiles(child)).toEqual([]);
         });
     });
 });
