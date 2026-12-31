@@ -561,20 +561,25 @@ describe('vscode payloads', () => {
             expect(payload.ranges).toEqual([{ startLine: 1, endLine: 1 }]);
         });
 
-        it('createSquashSelectionIntoParentPayload extracts ranges from selections', () => {
+        it.each([
+            { name: 'a selection', end: { line: 2, character: 3 }, isEmpty: false, endLine: 2 },
+            { name: 'whole lines', end: { line: 2, character: 0 }, isEmpty: false, endLine: 1 },
+            { name: 'a cursor', end: { line: 0, character: 0 }, isEmpty: true, endLine: 0 },
+        ])('createSquashSelectionIntoParentPayload extracts $name', ({ end, isEmpty, endLine }) => {
             const uri = Uri.file('/test/file.txt');
             const editor = createMock<vscode.TextEditor>({
                 document: createMock<vscode.TextDocument>({ uri }),
                 selections: [
                     createMock<vscode.Selection>({
-                        start: createMock<vscode.Position>({ line: 0 }),
-                        end: createMock<vscode.Position>({ line: 2 }),
+                        isEmpty,
+                        start: createMock<vscode.Position>({ line: 0, character: 0 }),
+                        end: createMock<vscode.Position>(end),
                     }),
                 ],
             });
             const payload = createSquashSelectionIntoParentPayload(editor);
             expect(payload.uri?.fsPath).toBeSameFsPath(uri.fsPath);
-            expect(payload.ranges).toEqual([{ startLine: 0, endLine: 2 }]);
+            expect(payload.ranges).toEqual([{ startLine: 0, endLine, isCursor: isEmpty }]);
         });
     });
 

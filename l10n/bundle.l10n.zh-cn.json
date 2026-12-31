@@ -201,6 +201,8 @@
     "Failed to squash": "压缩失败",
     "Failed to squash hunk": "压缩代码块失败",
     "Failed to squash selection": "压缩选区失败",
+    "The selection contains no changes.": "所选内容不包含更改。",
+    "Select the changes on the right side of the diff.": "请在差异视图的右侧选择更改。",
     "Failed to start file watcher: inotify watch limit reached. See README for instructions.": "启动文件监视器失败：已达到 inotify 监视数量上限。请参阅 README 了解解决方法。",
     "Failed to switch diff to read-only": "将差异切换为只读失败",
     "Failed to toggle resolve": "切换解决状态失败",

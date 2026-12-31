@@ -2631,7 +2631,8 @@ export class JjService {
      * Squash specific line ranges (selection) from a file to its parent revision.
      *
      * @param filePath Path to the file (absolute or relative to the workspace root).
-     * @param ranges 0-indexed line ranges in the 'revision' to move.
+     * @param ranges 0-indexed line ranges in the 'revision' to move. Rejects if they contain no changes.
+     *     Ranges that contain every change of the file move its deletion, too.
      * @param revision The revision to move changes from (default: @).
      */
     async squashSelectionIntoParent(filePath: string, ranges: SelectionRange[], revision: string = '@'): Promise<void> {
@@ -2646,6 +2647,7 @@ export class JjService {
                     ['--git', '-r', revision, '--', formatRootFileFileset(repoRelPath)],
                     {
                         useCachedSnapshot: !shouldSnapshotWorkingCopy,
+                        trim: false,
                         label: 'squashSelectionIntoParent:diff',
                     },
                 );
@@ -2657,9 +2659,20 @@ export class JjService {
                     await this.clearCache().catch((err) => this.logger.warn(`Warning: failed to clear cache: ${err}`));
                 }
             }
-            const { left: baseContent } = await this.getDiffContent(revision, filePath);
+            const { left: baseContent, right: fullContent } = await this.getDiffContent(revision, filePath);
 
             const wantedContent = PatchHelper.applySelectedLines(baseContent, diffOutput, ranges);
+            if (diffOutput === '' || (wantedContent === baseContent && wantedContent !== fullContent)) {
+                throw new Error(t('The selection contains no changes.'));
+            }
+            if (wantedContent === fullContent) {
+                await this.runInternal(
+                    'squash',
+                    ['--from', revision, '--into', parentRev, '--', formatRootFileFileset(repoRelPath)],
+                    { isMutation: true, label: 'squashSelectionIntoParent' },
+                );
+                return;
+            }
 
             await this.runPartialSquash(revision, parentRev, filePath, wantedContent, repoRelPath);
         });

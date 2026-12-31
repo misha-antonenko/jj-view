@@ -4,13 +4,10 @@
  */
 import type * as vscode from 'vscode';
 import { isLineChangeArray } from '../../core/commands/command-utils';
-import type {
-    SquashHunkIntoParentPayload,
-    SquashSelectionIntoParentPayload,
-} from '../../core/commands/squash-selection';
+import type { SelectionPayload } from '../../core/commands/squash-selection';
 import type { Uri } from '../../core/uri-utils';
 
-export function createSquashHunkIntoParentPayload(args: unknown[]): SquashHunkIntoParentPayload {
+export function createSquashHunkIntoParentPayload(args: unknown[]): SelectionPayload {
     const uri = args[0] as Uri | undefined;
     const changes = args[1];
     const index = args[2] as number | undefined;
@@ -43,11 +40,19 @@ export function createSquashHunkIntoParentPayload(args: unknown[]): SquashHunkIn
     return { uri, ranges: [{ startLine, endLine }] };
 }
 
-export function createSquashSelectionIntoParentPayload(editor?: vscode.TextEditor): SquashSelectionIntoParentPayload {
+function endsBeforeLine({ start, end }: vscode.Selection): boolean {
+    return end.character === 0 && end.line > start.line;
+}
+
+export function createSquashSelectionIntoParentPayload(editor?: vscode.TextEditor): SelectionPayload {
     if (!editor) {
         return {};
     }
     const uri = editor.document.uri;
-    const ranges = editor.selections.map((s) => ({ startLine: s.start.line, endLine: s.end.line }));
+    const ranges = editor.selections.map((s) => ({
+        startLine: s.start.line,
+        endLine: endsBeforeLine(s) ? s.end.line - 1 : s.end.line,
+        isCursor: s.isEmpty,
+    }));
     return { uri, ranges };
 }

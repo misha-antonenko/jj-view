@@ -7,6 +7,8 @@ import parse from 'parse-diff';
 export interface SelectionRange {
     startLine: number;
     endLine: number;
+    /** True for an empty selection, which selects the whole run of adjacent changed lines that it touches. */
+    isCursor?: boolean;
 }
 
 /**
@@ -18,6 +20,35 @@ export function parseDiff(diffOutput: string): parse.Chunk[] {
         return [];
     }
     return files[0].chunks;
+}
+
+interface TerminatedChange {
+    readonly type: parse.Change['type'];
+    readonly line: string;
+}
+
+function splitIntoTerminatedLines(content: string): string[] {
+    return content.match(/[^\n]*\n|[^\n]+$/g) ?? [];
+}
+
+function isNoNewlineMarker(change: parse.Change | undefined): boolean {
+    return change?.content.startsWith('\\') ?? false;
+}
+
+/**
+ * Returns the changes of a hunk with their lines as they are in the file, including the line terminator.
+ */
+function parseTerminatedChanges({ changes }: parse.Chunk): TerminatedChange[] {
+    return changes.flatMap((change, index) =>
+        isNoNewlineMarker(change)
+            ? []
+            : [
+                  {
+                      type: change.type,
+                      line: change.content.slice(1) + (isNoNewlineMarker(changes[index + 1]) ? '' : '\n'),
+                  },
+              ],
+    );
 }
 
 /**
@@ -42,8 +73,7 @@ export function applySelectedLines(
     }
 
     const file = files[0];
-    // Split base lines using consistent newline handling
-    const baseLines = baseContent.endsWith('\n') ? baseContent.slice(0, -1).split(/\r?\n/) : baseContent.split(/\r?\n/);
+    const baseLines = splitIntoTerminatedLines(baseContent);
 
     const resultLines: string[] = [];
     let baseLineIdx = 0; // 0-indexed current line in Base
@@ -59,38 +89,45 @@ export function applySelectedLines(
         }
 
         // 2. Process the Hunk
-        let hunkNewLineIndex = chunk.newStart; // 1-indexed in New File
+        const changes = parseTerminatedChanges(chunk);
+        let hunkNewLineIndex = Math.max(chunk.newStart, 1); // 1-indexed in New File; Git reports 0 if it is empty
 
-        for (let i = 0; i < chunk.changes.length; ) {
-            const startChange = chunk.changes[i];
+        for (let i = 0; i < changes.length; ) {
+            const startChange = changes[i];
 
             if (startChange.type === 'normal') {
                 // Context line inside hunk. Always keep from Base.
-                resultLines.push(startChange.content.substring(1));
-                baseLineIdx++;
+                resultLines.push(baseLines[baseLineIdx++]);
                 hunkNewLineIndex++;
                 i++;
             } else {
                 // Start of a Change Block
                 let j = i;
-                while (j < chunk.changes.length && chunk.changes[j].type !== 'normal') {
+                while (j < changes.length && changes[j].type !== 'normal') {
                     j++;
                 }
-                const block = chunk.changes.slice(i, j);
+                const block = changes.slice(i, j);
                 const adds = block.filter((c) => c.type === 'add');
                 const dels = block.filter((c) => c.type === 'del');
 
                 // If it's a PURE ADDITION block, treat each line individually to allow fine-grained selection.
                 if (dels.length === 0 && adds.length > 0) {
+                    const blockStartLine = hunkNewLineIndex - 1;
+                    const blockEndLine = blockStartLine + adds.length - 1;
+                    const isBlockAtCursor = selections.some(
+                        (s) => s.isCursor && s.startLine >= blockStartLine && s.startLine <= blockEndLine,
+                    );
                     for (const add of adds) {
                         const changeNewLineIdx = hunkNewLineIndex;
-                        const isSelected = selections.some(
-                            (s) => changeNewLineIdx - 1 >= s.startLine && changeNewLineIdx - 1 <= s.endLine,
-                        );
+                        const isSelected =
+                            isBlockAtCursor ||
+                            selections.some(
+                                (s) => changeNewLineIdx - 1 >= s.startLine && changeNewLineIdx - 1 <= s.endLine,
+                            );
                         const shouldApply = options.inverse ? !isSelected : isSelected;
 
                         if (shouldApply) {
-                            resultLines.push(add.content.substring(1));
+                            resultLines.push(add.line);
                         }
                         hunkNewLineIndex++; // Advance new line index for every add
                     }
@@ -113,7 +150,7 @@ export function applySelectedLines(
                         // Apply NEW (Additions)
                         baseLineIdx += dels.length; // Skip Old lines
                         for (const add of adds) {
-                            resultLines.push(add.content.substring(1));
+                            resultLines.push(add.line);
                         }
                     } else {
                         // Keep OLD (Deletions' existing content)
@@ -137,6 +174,5 @@ export function applySelectedLines(
         resultLines.push(baseLines[baseLineIdx++]);
     }
 
-    const res = resultLines.join('\n');
-    return baseContent.endsWith('\n') ? `${res}\n` : res;
+    return resultLines.join('');
 }

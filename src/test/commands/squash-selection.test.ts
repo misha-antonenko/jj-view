@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { squashHunkIntoParentCommand, squashSelectionIntoParentCommand } from '../../core/commands/squash-selection';
 import type { JjRepository } from '../../core/jj-repository';
 import { JjService, NO_OP_LOGGER } from '../../core/jj-service';
-import { Uri } from '../../core/uri-utils';
+import { createDiffUris, Uri } from '../../core/uri-utils';
 import { FakeCommandContext } from '../fake-host-environment';
 import { ScopedSymlink, ScopedTempDir } from '../scoped-helpers';
 import { buildGraph, TestRepo } from '../test-repo';
@@ -330,6 +330,129 @@ describe('squash-selection commands', () => {
             });
 
             expect(repo.getFileContent('@-', fileName)).toBe('line1\nmodified2\nline3\n');
+        });
+
+        test('rejects the parent side of a diff, whose line numbers differ', async () => {
+            const fileName = 'left-side.txt';
+            const ids = await buildGraph(repo, [
+                { label: 'parent', files: { [fileName]: 'line1\nline2\n' } },
+                {
+                    label: 'child',
+                    parents: ['parent'],
+                    files: { [fileName]: 'added\nline1\nmodified2\n' },
+                    isCurrentWorkingCopy: true,
+                },
+            ]);
+            const { leftUri } = createDiffUris({ path: fileName, status: 'modified' }, ids.child.changeId, repo.path);
+            const showError = vi.spyOn(ctx.host.ui, 'showErrorMessage');
+
+            await squashSelectionIntoParentCommand(ctx, { uri: leftUri, ranges: [{ startLine: 0, endLine: 0 }] });
+
+            expect(repo.getFileContent('@-', fileName)).toBe('line1\nline2\n');
+            expect(showError).toHaveBeenCalledWith(expect.stringContaining('right side'), 'Show Log');
+        });
+
+        test.each([
+            { name: 'the selection', content: 'modified1\nline2\nline3\n' },
+            { name: 'the file', content: 'line1\nline2\nline3\n' },
+        ])('fails and changes nothing when $name contains no changes', async ({ content }) => {
+            const fileName = 'unchanged.txt';
+            await buildGraph(repo, [
+                { label: 'parent', files: { [fileName]: 'line1\nline2\nline3\n' } },
+                {
+                    label: 'child',
+                    parents: ['parent'],
+                    files: { [fileName]: content },
+                    isCurrentWorkingCopy: true,
+                },
+            ]);
+            const showError = vi.spyOn(ctx.host.ui, 'showErrorMessage');
+
+            await squashSelectionIntoParentCommand(ctx, {
+                uri: Uri.file(path.join(repo.path, fileName)),
+                ranges: [{ startLine: 2, endLine: 2 }],
+            });
+
+            expect(repo.getFileContent('@-', fileName)).toBe('line1\nline2\nline3\n');
+            expect(showError).toHaveBeenCalledWith(expect.stringContaining('no changes'), 'Show Log');
+        });
+
+        test('moves the deletion of a file as a deletion', async () => {
+            const fileName = 'deleted.txt';
+            const ids = await buildGraph(repo, [
+                { label: 'parent', files: { [fileName]: 'line1\nline2\n', 'other.txt': 'other' } },
+                { label: 'child', parents: ['parent'], isCurrentWorkingCopy: true },
+            ]);
+            repo.deleteFile(fileName);
+            repo.snapshot();
+            const { rightUri } = createDiffUris({ path: fileName, status: 'deleted' }, ids.child.changeId, repo.path);
+
+            await squashSelectionIntoParentCommand(ctx, {
+                uri: rightUri,
+                ranges: [{ startLine: 0, endLine: 0, isCursor: true }],
+            });
+
+            expect(repo.listFiles(ids.parent.changeId)).toEqual(['other.txt']);
+        });
+
+        const tenLines = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
+        test.each([
+            {
+                name: 'keeps CRLF line endings',
+                base: `${tenLines.join('\r\n')}\r\n`,
+                child: `one\r\n${tenLines.slice(1).join('\r\n')}\r\n`,
+                line: 0,
+                expected: `one\r\n${tenLines.slice(1).join('\r\n')}\r\n`,
+            },
+            {
+                name: 'keeps a missing final newline when the last line is unchanged',
+                base: 'a\nb\nc',
+                child: 'A\nb\nc',
+                line: 0,
+                expected: 'A\nb\nc',
+            },
+            {
+                name: 'keeps a missing final newline when only the last line moves',
+                base: 'a\nb\nc',
+                child: 'A\nb\nC',
+                line: 2,
+                expected: 'a\nb\nC',
+            },
+            {
+                name: 'keeps a missing final newline when the last line stays',
+                base: 'a\nb\nc',
+                child: 'A\nb\nC',
+                line: 0,
+                expected: 'A\nb\nc',
+            },
+            {
+                name: 'moves an added final newline',
+                base: 'a\nb\nc',
+                child: 'A\nb\nc\n',
+                line: 2,
+                expected: 'a\nb\nc\n',
+            },
+            {
+                name: 'moves a removed final newline',
+                base: 'a\nb\nc\n',
+                child: 'A\nb\nc',
+                line: 2,
+                expected: 'a\nb\nc',
+            },
+            { name: 'moves a part of a new file', base: '', child: 'x\ny', line: 0, expected: 'x\n' },
+        ])('$name', async ({ base, child, line, expected }) => {
+            const fileName = 'line-endings.txt';
+            repo.writeFile(fileName, base);
+            repo.new();
+            repo.writeFile(fileName, child);
+
+            await squashSelectionIntoParentCommand(ctx, {
+                uri: Uri.file(path.join(repo.path, fileName)),
+                ranges: [{ startLine: line, endLine: line }],
+            });
+
+            expect(repo.getFileContent('@-', fileName)).toBe(expected);
+            expect(repo.getFileContent('@', fileName)).toBe(child);
         });
     });
 });

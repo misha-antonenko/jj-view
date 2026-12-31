@@ -384,6 +384,14 @@ export function getRevisionFromUri(uri: Uri): string | undefined {
 }
 
 /**
+ * Checks if a URI is the left side of a revision's diff. The document then has the content
+ * of the revision's parent, although `getRevisionFromUri` returns the revision itself.
+ */
+export function isParentSideUri(uri: Uri): boolean {
+    return getUriParams(uri).get('side') === 'left';
+}
+
+/**
  * Checks if a URI uses a Jujutsu-specific scheme.
  */
 export function isJjScheme(uri: Uri): boolean {

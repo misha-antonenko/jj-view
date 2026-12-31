@@ -201,6 +201,8 @@
     "Failed to squash": "Failed to squash",
     "Failed to squash hunk": "Failed to squash hunk",
     "Failed to squash selection": "Failed to squash selection",
+    "The selection contains no changes.": "The selection contains no changes.",
+    "Select the changes on the right side of the diff.": "Select the changes on the right side of the diff.",
     "Failed to start file watcher: inotify watch limit reached. See README for instructions.": "Failed to start file watcher: inotify watch limit reached. See README for instructions.",
     "Failed to switch diff to read-only": "Failed to switch diff to read-only",
     "Failed to toggle resolve": "Failed to toggle resolve",

@@ -34,6 +34,7 @@ import { VsCodeBlameProvider } from './providers/vscode-blame-provider';
 import { VsCodeCommentsProvider } from './providers/vscode-comments-provider';
 import { VsCodeCommitDetailsEditorProvider } from './providers/vscode-commit-details-editor-provider';
 import { VsCodeEditFsProvider } from './providers/vscode-edit-fs-provider';
+import { VsCodeEditorRevisionContext } from './providers/vscode-editor-revision-context';
 import { VsCodeLogWebviewProvider } from './providers/vscode-log-webview-provider';
 import { VsCodeMergeContentProvider } from './providers/vscode-merge-provider';
 import { VsCodeProcessMonitorProvider } from './providers/vscode-process-monitor-provider';
@@ -206,6 +207,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<Api> {
 
     const blameProvider = new VsCodeBlameProvider(repositoryManager, hostEnvironment.config, outputChannel);
     context.subscriptions.push(blameProvider);
+
+    const editorRevisionContext = new VsCodeEditorRevisionContext(
+        repositoryManager,
+        hostEnvironment.commands,
+        outputChannel,
+    );
+    context.subscriptions.push(editorRevisionContext);
 
     context.subscriptions.push(new GitHubPullRequestsConnection(repositoryManager, outputChannel));
 
@@ -498,6 +506,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Api> {
                 const tasks: Promise<unknown>[] = [
                     commitDetailsProvider.refresh({ clearCache: false, repo }),
                     blameProvider.refresh(),
+                    editorRevisionContext.update(),
                 ];
                 if (repositoryManager.focusedRepository === repo) {
                     tasks.push(logWebviewProvider.controller.refresh(event.reason));

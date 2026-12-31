@@ -201,6 +201,8 @@
     "Failed to squash": "Falha ao fazer squash",
     "Failed to squash hunk": "Falha ao fazer squash do bloco",
     "Failed to squash selection": "Falha ao fazer squash da seleção",
+    "The selection contains no changes.": "A seleção não contém alterações.",
+    "Select the changes on the right side of the diff.": "Selecione as alterações no lado direito do diff.",
     "Failed to start file watcher: inotify watch limit reached. See README for instructions.": "Falha ao iniciar o observador de arquivos: limite de observação do inotify atingido. Consulte o README para obter instruções.",
     "Failed to switch diff to read-only": "Falha ao alternar diferenças para somente leitura",
     "Failed to toggle resolve": "Falha ao alternar resolução",

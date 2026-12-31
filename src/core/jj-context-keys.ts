@@ -14,6 +14,9 @@ export enum JjContextKey {
     /** True when the working copy has at least one child commit */
     HasChild = 'jj.hasChild',
 
+    /** True when the revision in the active editor is mutable and has exactly one mutable parent */
+    EditorParentMutable = 'jj.editor.parentMutable',
+
     /** True when log selection allows abandon (items selected, none immutable) */
     SelectionAllowAbandon = 'jj.selection.allowAbandon',
 

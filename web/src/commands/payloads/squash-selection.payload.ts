@@ -3,17 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type {
-    SquashHunkIntoParentPayload,
-    SquashSelectionIntoParentPayload,
-} from '../../../../src/core/commands/squash-selection';
+import type { SelectionPayload } from '../../../../src/core/commands/squash-selection';
 import type { HostEnvironment } from '../../../../src/core/host/host-environment';
 
-export function createSquashSelectionIntoParentPayload(
-    args: unknown[] = [],
-    host?: HostEnvironment,
-): SquashSelectionIntoParentPayload {
-    const raw = args[0] as SquashSelectionIntoParentPayload | undefined;
+export function createSquashSelectionIntoParentPayload(args: unknown[] = [], host?: HostEnvironment): SelectionPayload {
+    const raw = args[0] as SelectionPayload | undefined;
     if (raw?.uri && raw.ranges && raw.ranges.length > 0) {
         return raw;
     }
@@ -32,8 +26,8 @@ export function createSquashSelectionIntoParentPayload(
     return {};
 }
 
-export function createSquashHunkIntoParentPayload(args: unknown[] = []): SquashHunkIntoParentPayload {
-    const raw = args[0] as SquashHunkIntoParentPayload | undefined;
+export function createSquashHunkIntoParentPayload(args: unknown[] = []): SelectionPayload {
+    const raw = args[0] as SelectionPayload | undefined;
     if (raw?.uri && raw.ranges && raw.ranges.length > 0) {
         return raw;
     }

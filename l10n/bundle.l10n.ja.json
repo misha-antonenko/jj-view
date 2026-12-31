@@ -201,6 +201,8 @@
     "Failed to squash": "スカッシュに失敗しました",
     "Failed to squash hunk": "ハンクのスカッシュに失敗しました",
     "Failed to squash selection": "選択範囲のスカッシュに失敗しました",
+    "The selection contains no changes.": "選択範囲に変更が含まれていません。",
+    "Select the changes on the right side of the diff.": "差分の右側で変更を選択してください。",
     "Failed to start file watcher: inotify watch limit reached. See README for instructions.": "ファイルウォッチャーの起動に失敗しました: inotify の監視上限に達しました。手順については README を参照してください。",
     "Failed to switch diff to read-only": "差分の読み取り専用への切り替えに失敗しました",
     "Failed to toggle resolve": "解決状態の切り替えに失敗しました",

@@ -40,7 +40,7 @@ The standalone web app gets the corrected behaviour of squash into parent, witho
 ## Commits
 
 - [x] `partial-diff-plan`: this document
-- [ ] `fix-squash-selection`: offer squash into parent according to `X`, on the right side only; move deletions correctly; move the whole change block at the cursor; show it in the command palette
+- [x] `fix-squash-selection`: offer squash into parent according to `X`, on the right side only; move deletions, line endings and a missing final newline correctly; move the whole change block at the cursor; show it in the command palette
 - [ ] `squash-selection-into-child`
 - [ ] `absorb-selection`: needs `jj` 0.44
 - [ ] `change-popup-actions`: the remaining buttons in the change popup

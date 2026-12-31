@@ -79,7 +79,9 @@ line4`);
 +line1mod
 @@ -4,1 +4,1 @@
 -line4
-+line4mod`;
+\\ No newline at end of file
++line4mod
+\\ No newline at end of file`;
 
             // Select line 4 (index 3).
             const selections = [range(3, 3)];
@@ -174,6 +176,28 @@ line4`);
             const result = PatchHelper.applySelectedLines(base, diff, selections);
 
             expect(result).toBe('A\nB\nModC\n');
+        });
+
+        it.each([
+            {
+                name: 'cursor in added lines moves the whole block',
+                selection: { startLine: 2, endLine: 2, isCursor: true },
+                expected: 'A\nnew1\nnew2\nnew3\nB\n',
+            },
+            {
+                name: 'one selected line moves alone',
+                selection: { startLine: 2, endLine: 2 },
+                expected: 'A\nnew2\nB\n',
+            },
+            {
+                name: 'cursor outside the block moves nothing',
+                selection: { startLine: 4, endLine: 4, isCursor: true },
+                expected: 'A\nB\n',
+            },
+        ])('$name', ({ selection, expected }) => {
+            const diff = '--- a/file\n+++ b/file\n@@ -1,2 +1,5 @@\n A\n+new1\n+new2\n+new3\n B';
+
+            expect(PatchHelper.applySelectedLines('A\nB\n', diff, [selection])).toBe(expected);
         });
     });
 });

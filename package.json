@@ -915,7 +915,7 @@
                 },
                 {
                     "command": "jj-view.squashSelectionIntoParent",
-                    "when": "false"
+                    "when": "isInDiffEditor && jj.editor.parentMutable"
                 },
                 {
                     "command": "jj-view.squashFilesIntoParent",
@@ -1432,7 +1432,7 @@
                 {
                     "command": "jj-view.squashSelectionIntoParent",
                     "group": "jj-view",
-                    "when": "isInDiffEditor && jj.parentMutable"
+                    "when": "isInDiffRightEditor && jj.editor.parentMutable"
                 },
                 {
                     "command": "jj-view.compareFileWith",

@@ -201,6 +201,8 @@
     "Failed to squash": "Squash fehlgeschlagen",
     "Failed to squash hunk": "Abschnitt konnte nicht gesquasht werden",
     "Failed to squash selection": "Auswahl konnte nicht gesquasht werden",
+    "The selection contains no changes.": "Die Auswahl enthält keine Änderungen.",
+    "Select the changes on the right side of the diff.": "Wählen Sie die Änderungen auf der rechten Seite des Diffs aus.",
     "Failed to start file watcher: inotify watch limit reached. See README for instructions.": "Dateiüberwachung konnte nicht gestartet werden: inotify-Watch-Limit erreicht. Siehe README für Anweisungen.",
     "Failed to switch diff to read-only": "Diff konnte nicht auf schreibgeschützt umgeschaltet werden",
     "Failed to toggle resolve": "Lösungsstatus konnte nicht umgeschaltet werden",
