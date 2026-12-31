@@ -67,17 +67,18 @@ describe('VsCodeEditorRevisionContext', () => {
     }
 
     test.each([
-        { label: 'trunk', isMutable: false, isParentMutable: false },
-        { label: 'bottom', isMutable: true, isParentMutable: false },
-        { label: 'top', isMutable: true, isParentMutable: true },
-        { label: 'merge', isMutable: true, isParentMutable: false },
-    ])('describes the diffed revision $label', async ({ label, isMutable, isParentMutable }) => {
+        { label: 'trunk', isMutable: false, isParentMutable: false, allowsAbsorb: false },
+        { label: 'bottom', isMutable: true, isParentMutable: false, allowsAbsorb: false },
+        { label: 'top', isMutable: true, isParentMutable: true, allowsAbsorb: true },
+        { label: 'merge', isMutable: true, isParentMutable: false, allowsAbsorb: true },
+    ])('describes the diffed revision $label', async ({ label, isMutable, isParentMutable, allowsAbsorb }) => {
         openEditor(getDiffUris(label).rightUri);
 
         await revisionContext.update();
 
         expect(contextKeys.get(JjContextKey.EditorParentMutable)).toBe(isParentMutable);
         expect(contextKeys.get(JjContextKey.EditorRevisionMutable)).toBe(isMutable);
+        expect(contextKeys.get(JjContextKey.EditorAllowAbsorb)).toBe(allowsAbsorb);
     });
 
     test('describes the working copy for a file on disk', async () => {
@@ -100,5 +101,6 @@ describe('VsCodeEditorRevisionContext', () => {
 
         expect(contextKeys.get(JjContextKey.EditorParentMutable)).toBe(false);
         expect(contextKeys.get(JjContextKey.EditorRevisionMutable)).toBe(false);
+        expect(contextKeys.get(JjContextKey.EditorAllowAbsorb)).toBe(false);
     });
 });

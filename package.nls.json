@@ -82,6 +82,7 @@
     "command.newAfterNoEdit.title": "New After (No Edit)",
     "command.squashSelectionIntoParent.title": "Squash Selection into Parent",
     "command.squashSelectionIntoChild.title": "Squash Selection into Child",
+    "command.absorbSelection.title": "Absorb Selection",
     "command.openMergeEditor.title": "Open Merge Editor",
     "command.completeSquashRevision.title": "Complete Squash Revision",
     "command.rebaseOntoSelected.title": "Rebase onto Selected",

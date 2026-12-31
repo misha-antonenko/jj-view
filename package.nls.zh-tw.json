@@ -82,6 +82,7 @@
     "command.newAfterNoEdit.title": "在後方新增（不切換編輯）",
     "command.squashSelectionIntoParent.title": "將選取範圍壓縮至父提交",
     "command.squashSelectionIntoChild.title": "將選取範圍壓縮至子提交",
+    "command.absorbSelection.title": "吸收選取範圍 (Absorb)",
     "command.openMergeEditor.title": "開啟合併編輯器",
     "command.completeSquashRevision.title": "完成壓縮修訂版",
     "command.rebaseOntoSelected.title": "變基至選取的提交",

@@ -20,6 +20,9 @@ export enum JjContextKey {
     /** True when the revision in the active editor is mutable and has exactly one mutable parent */
     EditorParentMutable = 'jj.editor.parentMutable',
 
+    /** True when the revision in the active editor has at least one mutable parent */
+    EditorAllowAbsorb = 'jj.editor.allowAbsorb',
+
     /** True when log selection allows abandon (items selected, none immutable) */
     SelectionAllowAbandon = 'jj.selection.allowAbandon',
 

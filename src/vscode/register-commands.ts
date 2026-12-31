@@ -5,7 +5,7 @@
 import * as vscode from 'vscode';
 import { MANUAL_REFRESH_REASON } from '../core/code-forge-service';
 import { abandonCommand } from '../core/commands/abandon';
-import { absorbCommand } from '../core/commands/absorb';
+import { absorbCommand, absorbSelectionCommand } from '../core/commands/absorb';
 import { setBookmarkCommand } from '../core/commands/bookmark';
 import { advanceBookmarkCommand } from '../core/commands/bookmark-advance';
 import { advanceBookmarkAndUploadCommand } from '../core/commands/bookmark-advance-upload';
@@ -307,6 +307,11 @@ export function registerCommands(options: RegisterCommandsOptions): void {
             'jj-view.squashSelectionIntoChild',
             () => createSelectionPayload(vscode.window.activeTextEditor),
             squashSelectionIntoChildCommand,
+        ),
+        registerCommandWithPayload(
+            'jj-view.absorbSelection',
+            () => createSelectionPayload(vscode.window.activeTextEditor),
+            absorbSelectionCommand,
         ),
         registerCommand('jj-view.refresh', refreshCommand),
         registerCommandWithPayload('jj-view.openFile', createOpenFilePayload, openFileCommand),

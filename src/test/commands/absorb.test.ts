@@ -3,12 +3,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { absorbCommand, formatAbsorbSummary } from '../../core/commands/absorb';
+import { absorbCommand, absorbSelectionCommand, formatAbsorbSummary } from '../../core/commands/absorb';
 import type { JjRepository } from '../../core/jj-repository';
 import { JjService, NO_OP_LOGGER } from '../../core/jj-service';
+import { createDiffUris, Uri } from '../../core/uri-utils';
 import { FakeCommandContext } from '../fake-host-environment';
-import { buildGraph, TestRepo } from '../test-repo';
+import { buildGraph, type CommitId, TestRepo } from '../test-repo';
 import { createMock } from '../test-utils';
 
 describe('absorbCommand', () => {
@@ -170,5 +172,65 @@ describe('absorbCommand', () => {
                 stderr: 'Warning: example notice',
             }),
         ).toBe('Warning: example notice; Nothing changed.');
+    });
+});
+
+describe('absorbSelectionCommand', () => {
+    const fileName = 'file.txt';
+    let repo: TestRepo;
+    let ctx: FakeCommandContext;
+    let ids: Record<string, CommitId>;
+
+    beforeEach(async () => {
+        repo = new TestRepo();
+        repo.init();
+        ids = await buildGraph(repo, [
+            { label: 'base', description: 'base', files: { [fileName]: '1\n2\n3\n4\n5\n' } },
+            { label: 'first', description: 'first', parents: ['base'], files: { [fileName]: 'A\n2\n3\n4\n5\n' } },
+            { label: 'last', description: 'last', parents: ['first'], files: { [fileName]: 'A\n2\n3\n4\nB\n' } },
+            { label: 'top', description: 'top', parents: ['last'], files: { [fileName]: 'AA\n2\n3\n4\nBB\nnew\n' } },
+        ]);
+        repo.config('revset-aliases."immutable_heads()"', `commit_id("${ids.base.commitId}")`);
+        repo.edit(ids.top.changeId);
+        ctx = new FakeCommandContext(
+            createMock<JjRepository>({
+                jj: new JjService(repo.path, NO_OP_LOGGER),
+                refresh: vi.fn().mockResolvedValue(undefined),
+            }),
+        );
+    });
+
+    afterEach(async () => {
+        await repo.dispose();
+    });
+
+    it.each([
+        { name: 'the working copy', getUri: () => Uri.file(path.join(repo.path, fileName)) },
+        {
+            name: 'another revision',
+            getUri: () => {
+                repo.new();
+                return createDiffUris({ path: fileName, status: 'modified' }, ids.top.changeId, repo.path).rightUri;
+            },
+        },
+    ])('moves the selected hunk of $name into the ancestor that changed its lines', async ({ getUri }) => {
+        await absorbSelectionCommand(ctx, { uri: getUri(), ranges: [{ startLine: 0, endLine: 0 }] });
+
+        expect(repo.getFileContent(ids.first.changeId, fileName)).toBe('AA\n2\n3\n4\n5\n');
+        expect(repo.getFileContent(ids.last.changeId, fileName)).toBe('AA\n2\n3\n4\nB\n');
+        expect(repo.getFileContent(ids.top.changeId, fileName)).toBe('AA\n2\n3\n4\nBB\nnew\n');
+        expect(ctx.host.ui.infoMessages).toEqual([expect.stringContaining('Absorbed changes into')]);
+    });
+
+    it('tells the user when jj finds no ancestor for the selection', async () => {
+        repo.writeFile(fileName, 'A\n2\nthree\n4\nB\n');
+
+        await absorbSelectionCommand(ctx, {
+            uri: Uri.file(path.join(repo.path, fileName)),
+            ranges: [{ startLine: 2, endLine: 2 }],
+        });
+
+        expect(repo.getDiff('@', { git: true })).toContain('+three');
+        expect(ctx.host.ui.infoMessages).toEqual(['Nothing changed.']);
     });
 });

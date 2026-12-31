@@ -2651,13 +2651,22 @@ export class JjService {
     }
 
     /**
+     * Moves the changes in line ranges of a file from a revision to the mutable ancestors that last
+     * changed the same lines. Changes without such an ancestor stay. The output tells which changes moved,
+     * even if the user's configuration silences jj. Requires jj 0.44.
+     */
+    async absorbSelection(filePath: string, ranges: SelectionRange[], revision: string): Promise<JjCommandOutput> {
+        return this.runOnSelection('absorb', ['--config', 'ui.quiet=false'], { filePath, ranges, revision });
+    }
+
+    /**
      * Runs a command that moves changes out of `selection.revision`, restricted to the changes in
      * `selection.ranges`: 0-indexed line ranges of the file in that revision.
      * If the ranges contain every change of the file, its creation, deletion and mode move, too.
      * Rejects if the ranges contain no changes.
      */
     private async runOnSelection(
-        command: 'squash',
+        command: 'squash' | 'absorb',
         destinationArgs: string[],
         selection: { filePath: string; ranges: SelectionRange[]; revision: string },
     ): Promise<JjCommandOutput> {

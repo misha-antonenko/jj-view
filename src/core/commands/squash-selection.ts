@@ -22,7 +22,7 @@ interface SelectionMove {
     move: (filePath: string, ranges: SelectionRange[], revision: string) => Promise<void>;
 }
 
-async function moveSelection(
+export async function moveSelection(
     ctx: CommandContext,
     payload: SelectionPayload | undefined,
     { errorPrefix, refreshReason, move }: SelectionMove,

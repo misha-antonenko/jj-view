@@ -7,6 +7,7 @@ import type { CommandContext } from '../host/command-context';
 import { showJjError } from '../host/ui-helpers';
 import type { JjCommandOutput } from '../jj-service';
 import { t } from '../l10n';
+import { moveSelection, type SelectionPayload } from './squash-selection';
 
 export interface AbsorbPayload {
     paths?: string[];
@@ -49,4 +50,15 @@ export async function absorbCommand(ctx: CommandContext, payload?: AbsorbPayload
     } catch (e: unknown) {
         await showJjError(ctx.host.ui, e, t('Absorb failed'), ctx.repo.jj, ctx.log);
     }
+}
+
+export async function absorbSelectionCommand(ctx: CommandContext, payload?: SelectionPayload): Promise<void> {
+    await moveSelection(ctx, payload, {
+        errorPrefix: t('Absorb failed'),
+        refreshReason: 'after absorb selection',
+        move: async (filePath, ranges, revision) => {
+            const output = await ctx.repo.jj.absorbSelection(filePath, ranges, revision);
+            void ctx.host.ui.showInformation(formatAbsorbSummary(output));
+        },
+    });
 }

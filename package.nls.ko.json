@@ -82,6 +82,7 @@
     "command.newAfterNoEdit.title": "이후에 새로 만들기 (편집 안 함)",
     "command.squashSelectionIntoParent.title": "선택 영역을 부모에 스쿼시",
     "command.squashSelectionIntoChild.title": "선택 영역을 자식에 스쿼시",
+    "command.absorbSelection.title": "선택 영역 흡수(Absorb)",
     "command.openMergeEditor.title": "병합 편집기 열기",
     "command.completeSquashRevision.title": "리비전 스쿼시 완료",
     "command.rebaseOntoSelected.title": "선택한 항목 위로 리베이스",
