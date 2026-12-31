@@ -9,6 +9,9 @@
     - Check out pull requests with `jj new`, so the current change stays intact. Pulling rebases the changes above the bookmark onto its new commit.
 - **Blame**:
     - Show the author, age and description of the change that introduced the current line. Add the `jj-view.showCurrentLineBlame` setting to turn it off.
+- **Diffs**:
+    - Add `Squash Selection into Child` and `Absorb Selection` to the context menu of diffs and to the command palette, which now also has `Squash Selection into Parent`. With nothing selected, they move all adjacent changed lines at the cursor.
+    - Add buttons to squash a hunk into a child and to absorb it to the popup that opens from the change bar of an editor.
 - **JJ Log**:
     - Make rows compact: 22 px instead of 28 px, and 38 px instead of 48 px with a pull request.
 
@@ -16,6 +19,12 @@
 
 - **File Watcher**:
     - Stop the `"watch"` mode from freezing all extensions on Linux (`x64`, `arm64` and `arm`, with `glibc` 2.17 or later or with `musl`).
+- **Squash Selection into Parent**:
+    - Offer it according to the parent of the revision in the diff instead of the parent of `@`, and only on the right side of the diff, where the line numbers are right.
+    - Keep CRLF line endings and a missing final newline intact.
+    - Move the deletion of a file as a deletion instead of leaving an empty file in the parent.
+    - Do not move the line after a selection of whole lines.
+    - Report a selection without changes.
 - **Comments**:
     - Keep JJ View's comment buttons out of the comments of other extensions.
 

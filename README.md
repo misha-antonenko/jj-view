@@ -15,6 +15,7 @@ This is a fork of [JJ View](https://github.com/brychanrobot/jj-view) 4.1.0. The 
 | Current line blame | The author, age and description of the change behind the current line, at the end of that line. Turn it off with `jj-view.showCurrentLineBlame`. |
 | Compact JJ Log | Commit rows are 22 px high instead of 28 px, and rows with a pull request 38 px instead of 48 px. |
 | No freeze from the file watcher on Linux | Affects `"jj-view.fileWatcherMode": "watch"`. See [Freezes on Linux](#freezes-on-linux). |
+| Move parts of a diff | Squash a selection or a hunk into the parent or a child, or absorb it. See [Moving parts of a diff](#moving-parts-of-a-diff). |
 | Separate comment buttons | JJ View's `Reply`, `Ack`, `Done` and `Resolve` no longer appear in the comments of other extensions. |
 
 Settings (`jj-view.*`), commands and keybindings have the same names as in JJ View, so your configuration carries over. For the same reason, **uninstall or disable JJ View before you install this extension**: the two cannot run side by side.
@@ -61,6 +62,22 @@ Full integration with VS Code's Source Control view (SCM) and Jujutsu workflows:
 - **Merge Conflicts**: Identify and resolve conflicts using VS Code's merge editor.
 - **Current Line Blame**: Shows the author, age, and description of the change that introduced the current line at the end of that line. It is hidden while the file has unsaved edits, because `jj` annotates saved content only.
 - **File Decorations**: Automatically highlights modified, added, conflicted, and ignored files in the Explorer with color-coded badges.
+
+#### Moving parts of a diff
+
+Right-click the right side of a diff, or use the command palette while that side is active:
+
+| Command | Moves the changes to |
+| ------- | -------------------- |
+| `Squash Selection into Parent` | The parent. |
+| `Squash Selection into Child` | The child. JJ View asks if there are several, and creates one if there is none. |
+| `Absorb Selection` | The mutable ancestors that last changed the same lines. The rest stays. Requires `jj` 0.44 or later. |
+
+- With nothing selected, all adjacent changed lines at the cursor move.
+- Among added lines, only the selected ones move. Adjacent changed lines that include removed or replaced lines move together.
+- Changes that you move from `@` into a child disappear from the files on disk, because the files show `@`.
+
+The same actions are available as buttons for a whole hunk: click the change bar next to the line numbers of a file.
 
 ### 📝 Commit Details Panel
 
