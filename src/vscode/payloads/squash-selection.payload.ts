@@ -56,3 +56,14 @@ export function createSelectionPayload(editor?: vscode.TextEditor): SelectionPay
     }));
     return { uri, ranges };
 }
+
+/**
+ * Saves the document of the editor, then returns its selection. Saving may run formatters that move the
+ * selected lines. Returns an empty payload if the document cannot be saved.
+ */
+export async function saveAndCreateSelectionPayload(editor?: vscode.TextEditor): Promise<SelectionPayload> {
+    if (editor?.document.isDirty && !(await editor.document.save())) {
+        return {};
+    }
+    return createSelectionPayload(editor);
+}

@@ -62,6 +62,7 @@ import {
     squashRevisionIntoParentKeepMessageCommand,
 } from '../core/commands/squash-revision';
 import {
+    type SelectionPayload,
     squashHunkIntoParentCommand,
     squashSelectionIntoChildCommand,
     squashSelectionIntoParentCommand,
@@ -133,7 +134,7 @@ import {
     createSquashRevisionIntoAncestorPayload,
     createSquashRevisionIntoParentPayload,
 } from './payloads/squash-revision.payload';
-import { createHunkPayload, createSelectionPayload } from './payloads/squash-selection.payload';
+import { createHunkPayload, saveAndCreateSelectionPayload } from './payloads/squash-selection.payload';
 import { createToggleDiffEditablePayload } from './payloads/toggle-diff-editable.payload';
 import { createUploadPayload, createUploadStackPayload } from './payloads/upload.payload';
 import { createViewFileAtRevisionPayload } from './payloads/view-file-at-revision.payload';
@@ -223,6 +224,15 @@ export function registerCommands(options: RegisterCommandsOptions): void {
         });
     }
 
+    function registerSelectionCommand(
+        commandId: string,
+        handler: (ctx: CommandContext, payload: SelectionPayload) => Promise<void>,
+    ): vscode.Disposable {
+        return registerCommand(commandId, async (ctx) =>
+            handler(ctx, await saveAndCreateSelectionPayload(vscode.window.activeTextEditor)),
+        );
+    }
+
     context.subscriptions.push(
         registerCommand('jj-view.focusRepository', async () => {
             // No-op: registerCommand automatically resolves the clicked repository's rootUri and sets it as the focused repository.
@@ -298,21 +308,9 @@ export function registerCommands(options: RegisterCommandsOptions): void {
             completeSquashRevisionCommand,
         ),
         registerCommandWithPayload('jj-view.setDescription', createSetDescriptionPayload, setDescriptionCommand),
-        registerCommandWithPayload(
-            'jj-view.squashSelectionIntoParent',
-            () => createSelectionPayload(vscode.window.activeTextEditor),
-            squashSelectionIntoParentCommand,
-        ),
-        registerCommandWithPayload(
-            'jj-view.squashSelectionIntoChild',
-            () => createSelectionPayload(vscode.window.activeTextEditor),
-            squashSelectionIntoChildCommand,
-        ),
-        registerCommandWithPayload(
-            'jj-view.absorbSelection',
-            () => createSelectionPayload(vscode.window.activeTextEditor),
-            absorbSelectionCommand,
-        ),
+        registerSelectionCommand('jj-view.squashSelectionIntoParent', squashSelectionIntoParentCommand),
+        registerSelectionCommand('jj-view.squashSelectionIntoChild', squashSelectionIntoChildCommand),
+        registerSelectionCommand('jj-view.absorbSelection', absorbSelectionCommand),
         registerCommand('jj-view.refresh', refreshCommand),
         registerCommandWithPayload('jj-view.openFile', createOpenFilePayload, openFileCommand),
         registerCommandWithPayload(

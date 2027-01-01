@@ -202,6 +202,7 @@
     "Failed to squash hunk": "Échec du squash du bloc",
     "Failed to squash selection": "Échec du squash de la sélection",
     "The selection contains no changes.": "La sélection ne contient aucune modification.",
+    "The file is not UTF-8 text. Select all of its changes to move it as a whole.": "Le fichier n'est pas du texte UTF-8. Sélectionnez toutes ses modifications pour le déplacer en entier.",
     "Select the changes on the right side of the diff.": "Sélectionnez les modifications du côté droit du diff.",
     "Failed to start file watcher: inotify watch limit reached. See README for instructions.": "Échec du démarrage de l'observateur de fichiers : limite de surveillance inotify atteinte. Consultez le README pour les instructions.",
     "Failed to switch diff to read-only": "Échec du passage des différences en lecture seule",

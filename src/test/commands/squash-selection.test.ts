@@ -539,14 +539,10 @@ describe('squash-selection commands', () => {
         test.each([
             { name: 'a part', ranges: firstLine, remaining: contentWithoutFirstChange },
             { name: 'everything', ranges: [{ startLine: 0, endLine: 4 }], remaining: parentContent },
-        ])('moves $name into a new child in one operation', async ({ ranges, remaining }) => {
+        ])('moves $name into a new child', async ({ ranges, remaining }) => {
             const ids = await buildSource([]);
-            await jj.snapshotWorkingCopy();
-            const operation = repo.getCurrentOperationId();
-
             await squashSelectionIntoChildCommand(ctx, { uri: Uri.file(path.join(repo.path, fileName)), ranges });
 
-            expect(repo.getOperationsSince(operation)).toHaveLength(1);
             expect(repo.getWorkingCopyId()).toBe(repo.getChangeId(ids.source.changeId));
             expect(repo.getDescription(ids.source.changeId).trim()).toBe('source');
             expect(repo.readFile(fileName)).toBe(remaining);
@@ -571,6 +567,120 @@ describe('squash-selection commands', () => {
             expect(repo.readFile(fileName)).toBe(sourceContent);
             const [child] = repo.getChildren('@');
             expect(repo.listFiles(child)).toEqual([]);
+        });
+    });
+
+    describe('moving a part of a file', () => {
+        const baseLines = Array.from({ length: 20 }, (_, index) => `line ${index}`);
+        const toContent = (lines: string[]) => `${lines.join('\n')}\n`;
+        const withFirst = baseLines.with(1, 'first');
+        const withLast = baseLines.with(18, 'last');
+        const withBoth = withFirst.with(18, 'last');
+        const firstChange = [{ startLine: 1, endLine: 1 }];
+
+        test.each([
+            0, 1, 2,
+        ])('separates adjacent added lines from %i children without a conflict', async (childCount) => {
+            repo.writeFile('file.txt', 'a\nb\n');
+            repo.new();
+            repo.writeFile('file.txt', 'a\nadded 1\nadded 2\nb\n');
+            const source = repo.getChangeId('@');
+            const children = Array.from({ length: childCount }, (_, index) => {
+                repo.new([source], `child ${index}`);
+                repo.writeFile('file.txt', `a\nadded 1\nadded 2\nb ${index}\n`);
+                const changeId = repo.getChangeId('@');
+                repo.new([], `descendant of ${index}`);
+                return changeId;
+            });
+            repo.edit(source);
+            ctx.host.ui.setNextRevisionPromptResponse(children[0]);
+
+            await squashSelectionIntoChildCommand(ctx, {
+                uri: Uri.file(path.join(repo.path, 'file.txt')),
+                ranges: firstChange,
+            });
+
+            expect(repo.readFile('file.txt')).toBe('a\nadded 2\nb\n');
+            const [target = repo.getChildren('@')[0]] = children;
+            const expected = `a\nadded 1\nadded 2\nb${childCount > 0 ? ' 0' : ''}\n`;
+            for (const revision of [target, ...repo.getChildren(target)]) {
+                expect(repo.getFileContent(revision, 'file.txt')).toBe(expected);
+            }
+            expect(repo.getLog('conflicts()', 'change_id')).toBe('');
+        });
+
+        describe.each([
+            {
+                name: 'parent',
+                command: squashSelectionIntoParentCommand,
+                remainder: withBoth,
+                target: '@-',
+                moved: withFirst,
+            },
+            {
+                name: 'child',
+                command: squashSelectionIntoChildCommand,
+                remainder: withLast,
+                target: '@+',
+                moved: withBoth,
+            },
+        ])('into the $name', ({ command, remainder, target, moved }) => {
+            test('follows a renamed file', async () => {
+                repo.writeFile('old.txt', toContent(baseLines));
+                repo.new();
+                repo.moveFile('old.txt', 'new.txt');
+                repo.writeFile('new.txt', toContent(withBoth));
+
+                await command(ctx, { uri: Uri.file(path.join(repo.path, 'new.txt')), ranges: firstChange });
+
+                expect(repo.readFile('new.txt')).toBe(toContent(remainder));
+                expect(repo.getFileContent(target, 'new.txt')).toBe(toContent(moved));
+                expect(repo.listFiles(target)).toEqual(['new.txt']);
+                expect(repo.listFiles('@')).toEqual(['new.txt']);
+            });
+
+            test('refuses a part of a file in another encoding', async () => {
+                const encode = (lines: string[]) => Buffer.from(toContent(['caf\xe9', ...lines.slice(1)]), 'latin1');
+                repo.writeBinaryFile('latin1.txt', encode(baseLines));
+                repo.new();
+                repo.writeBinaryFile('latin1.txt', encode(withBoth));
+                const filePath = path.join(repo.path, 'latin1.txt');
+
+                await command(ctx, { uri: Uri.file(filePath), ranges: firstChange });
+
+                expect(ctx.host.ui.errorMessages).toEqual([expect.stringContaining('not UTF-8')]);
+                expect(fs.readFileSync(filePath).equals(encode(withBoth))).toBe(true);
+                expect(repo.getFileContent('@-', 'latin1.txt')).not.toContain('first');
+            });
+
+            test.skipIf(process.platform === 'win32')('keeps the executable bit', async () => {
+                repo.writeFile('run.sh', toContent(baseLines));
+                fs.chmodSync(path.join(repo.path, 'run.sh'), 0o755);
+                repo.new();
+                repo.writeFile('run.sh', toContent(withBoth));
+
+                await command(ctx, { uri: Uri.file(path.join(repo.path, 'run.sh')), ranges: firstChange });
+
+                expect(repo.getFileContent(target, 'run.sh')).toBe(toContent(moved));
+                expect(repo.getDiff('@', { git: true })).not.toContain('mode');
+                expect(fs.statSync(path.join(repo.path, 'run.sh')).mode & 0o100).toBe(0o100);
+            });
+        });
+
+        test.skipIf(process.platform === 'win32')('moves a changed symlink as a whole', async () => {
+            const link = path.join(repo.path, 'link');
+            fs.symlinkSync('old-target', link);
+            repo.new();
+            fs.unlinkSync(link);
+            fs.symlinkSync('new-target', link);
+
+            await squashSelectionIntoParentCommand(ctx, {
+                uri: Uri.file(link),
+                ranges: [{ startLine: 0, endLine: 0, isCursor: true }],
+            });
+
+            expect(repo.getDiffSummary('@')).toBe('');
+            expect(repo.getDiff('@-', { git: true })).toContain('new file mode 120000');
         });
     });
 });

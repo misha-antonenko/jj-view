@@ -50,7 +50,11 @@ import {
     createSquashRevisionIntoAncestorPayload,
     createSquashRevisionIntoParentPayload,
 } from '../vscode/payloads/squash-revision.payload';
-import { createHunkPayload, createSelectionPayload } from '../vscode/payloads/squash-selection.payload';
+import {
+    createHunkPayload,
+    createSelectionPayload,
+    saveAndCreateSelectionPayload,
+} from '../vscode/payloads/squash-selection.payload';
 import { createToggleDiffEditablePayload } from '../vscode/payloads/toggle-diff-editable.payload';
 import { createUploadPayload, createUploadStackPayload } from '../vscode/payloads/upload.payload';
 import {
@@ -577,6 +581,33 @@ describe('vscode payloads', () => {
             const payload = createSelectionPayload(editor);
             expect(payload.uri?.fsPath).toBeSameFsPath(uri.fsPath);
             expect(payload.ranges).toEqual([{ startLine: 0, endLine, isCursor: isEmpty }]);
+        });
+
+        it.each([
+            {
+                name: 'reads the selection after saving',
+                isSaved: true,
+                expected: [{ startLine: 7, endLine: 7, isCursor: true }],
+            },
+            { name: 'returns no selection if saving fails', isSaved: false, expected: undefined },
+        ])('saveAndCreateSelectionPayload $name', async ({ isSaved, expected }) => {
+            const atLine = (line: number) => {
+                const position = createMock<vscode.Position>({ line, character: 0 });
+                return [createMock<vscode.Selection>({ isEmpty: true, start: position, end: position })];
+            };
+            const editor = createMock<vscode.TextEditor>({ selections: atLine(3) });
+            Object.assign(editor, {
+                document: createMock<vscode.TextDocument>({
+                    uri: Uri.file('/test/file.txt'),
+                    isDirty: true,
+                    save: async () => {
+                        editor.selections = atLine(7);
+                        return isSaved;
+                    },
+                }),
+            });
+
+            expect((await saveAndCreateSelectionPayload(editor)).ranges).toEqual(expected);
         });
     });
 

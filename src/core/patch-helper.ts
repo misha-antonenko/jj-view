@@ -22,6 +22,15 @@ export function parseDiff(diffOutput: string): parse.Chunk[] {
     return files[0].chunks;
 }
 
+/**
+ * Returns whether parts of the diff of a file can be selected by line. Changes of symlinks, binary files,
+ * modes, names and empty files cannot.
+ */
+export function hasSelectableLines(diffOutput: string): boolean {
+    const [header] = diffOutput.split(/^@@ /m, 1);
+    return header !== diffOutput && !/^(?:(?:new|old|new file|deleted file) mode|index \S+) 120000$/m.test(header);
+}
+
 interface TerminatedChange {
     readonly type: parse.Change['type'];
     readonly line: string;
@@ -77,15 +86,19 @@ export function applySelectedLines(
 
     const resultLines: string[] = [];
     let baseLineIdx = 0; // 0-indexed current line in Base
+    const takeBaseLine = (): string => {
+        const line = baseLines.at(baseLineIdx);
+        if (line === undefined) {
+            throw new Error(`The diff refers to line ${baseLineIdx + 1} of ${baseLines.length} in the base content`);
+        }
+        baseLineIdx++;
+        return line;
+    };
 
     for (const chunk of file.chunks) {
         // 1. Copy unchanged lines BEFORE this hunk (Context from Base)
         while (baseLineIdx < chunk.oldStart - 1) {
-            if (baseLineIdx < baseLines.length) {
-                resultLines.push(baseLines[baseLineIdx++]);
-            } else {
-                break;
-            }
+            resultLines.push(takeBaseLine());
         }
 
         // 2. Process the Hunk
@@ -97,7 +110,7 @@ export function applySelectedLines(
 
             if (startChange.type === 'normal') {
                 // Context line inside hunk. Always keep from Base.
-                resultLines.push(baseLines[baseLineIdx++]);
+                resultLines.push(takeBaseLine());
                 hunkNewLineIndex++;
                 i++;
             } else {
@@ -155,9 +168,7 @@ export function applySelectedLines(
                     } else {
                         // Keep OLD (Deletions' existing content)
                         for (let k = 0; k < dels.length; k++) {
-                            if (baseLineIdx < baseLines.length) {
-                                resultLines.push(baseLines[baseLineIdx++]);
-                            }
+                            resultLines.push(takeBaseLine());
                         }
                     }
 

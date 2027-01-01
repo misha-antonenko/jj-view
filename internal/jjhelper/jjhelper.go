@@ -265,6 +265,19 @@ type resolvedEditEntry struct {
 	absDest string
 }
 
+// replaceContent copies src to dest. An existing executable file stays executable, because
+// jj records the executable bit of the files in the right tree.
+func replaceContent(src, dest string) error {
+	destInfo, statErr := os.Lstat(dest)
+	if err := copyFile(src, dest); err != nil {
+		return err
+	}
+	if statErr != nil || !destInfo.Mode().IsRegular() || destInfo.Mode()&0o111 == 0 {
+		return nil
+	}
+	return os.Chmod(dest, destInfo.Mode().Perm()|0o600)
+}
+
 // runBatchEdit copies source files into relative paths within the right tree.
 // Returns 0 on success so jj applies the edits, or 1 on any validation/copy error.
 func runBatchEdit(args []string, stderr io.Writer) int {
@@ -316,7 +329,7 @@ func runBatchEdit(args []string, stderr io.Writer) int {
 	}
 
 	for _, entry := range resolved {
-		if err := copyFile(entry.src, entry.absDest); err != nil {
+		if err := replaceContent(entry.src, entry.absDest); err != nil {
 			_, _ = fmt.Fprintf(stderr, "batch-edit: failed to apply %q: %v\n", entry.dest, err)
 			return 1
 		}

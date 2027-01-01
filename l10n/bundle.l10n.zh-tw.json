@@ -202,6 +202,7 @@
     "Failed to squash hunk": "壓縮程式碼區塊失敗",
     "Failed to squash selection": "壓縮選取範圍失敗",
     "The selection contains no changes.": "選取範圍不包含變更。",
+    "The file is not UTF-8 text. Select all of its changes to move it as a whole.": "該檔案不是 UTF-8 文字。請選取其所有變更以整體移動。",
     "Select the changes on the right side of the diff.": "請在差異檢視的右側選取變更。",
     "Failed to start file watcher: inotify watch limit reached. See README for instructions.": "無法啟動檔案監看器：已達 inotify 監看上限。請參閱 README 以取得說明。",
     "Failed to switch diff to read-only": "無法將差異切換為唯讀",

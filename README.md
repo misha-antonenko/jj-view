@@ -75,6 +75,8 @@ Right-click the right side of a diff, or use the command palette while that side
 
 - With nothing selected, all adjacent changed lines at the cursor move.
 - Among added lines, only the selected ones move. Adjacent changed lines that include removed or replaced lines move together.
+- Creating the child is a `jj` operation of its own, and so is moving the changes out if the revision has several children. Undo twice to revert such a move.
+- A part of a file that is not UTF-8 text cannot move. Select all of its changes.
 - Changes that you move from `@` into a child disappear from the files on disk, because the files show `@`.
 
 The same actions are available as buttons for a whole hunk: click the change bar next to the line numbers of a file.

@@ -425,3 +425,35 @@ func TestConflictCaptureCopiesPresentAndTouchesMissingSides(t *testing.T) {
 		t.Fatalf("expected .complete marker: %v", err)
 	}
 }
+
+func TestBatchEditKeepsExecutableBitPOSIX(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows has no executable bit")
+	}
+	tmp := t.TempDir()
+	src := filepath.Join(tmp, "src")
+	right := filepath.Join(tmp, "right")
+	if err := os.MkdirAll(right, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(src, []byte("new"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for name, mode := range map[string]os.FileMode{"run.sh": 0o755, "plain.txt": 0o644} {
+		dest := filepath.Join(right, name)
+		if err := os.WriteFile(dest, []byte("old"), mode); err != nil {
+			t.Fatal(err)
+		}
+		var stderr bytes.Buffer
+		if code := Run([]string{"batch-edit", tmp, right, src, name}, &stderr); code != 0 {
+			t.Fatalf("batch-edit failed (code %d): %s", code, stderr.String())
+		}
+		info, err := os.Stat(dest)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, want := info.Mode()&0o111 != 0, mode&0o111 != 0; got != want {
+			t.Errorf("%s: executable = %v, want %v", name, got, want)
+		}
+	}
+}

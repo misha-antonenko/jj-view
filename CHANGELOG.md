@@ -25,6 +25,9 @@
     - Move the deletion of a file as a deletion instead of leaving an empty file in the parent.
     - Do not move the line after a selection of whole lines.
     - Report a selection without changes.
+    - Keep the executable bit, also when editing a file of another revision in a diff.
+    - Move a selection of a renamed file together with the renaming, and a changed symlink as a whole.
+    - Refuse a part of a file that is not UTF-8 text instead of corrupting it.
 - **Comments**:
     - Keep JJ View's comment buttons out of the comments of other extensions.
 

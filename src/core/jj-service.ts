@@ -195,6 +195,14 @@ export interface JjServiceOptions {
     system?: HostSystem;
 }
 
+interface SelectedChanges {
+    readonly path: string;
+    /** `path`, and the old path of a renamed file. */
+    readonly allPaths: string[];
+    /** The content of the file with only the selected and only the remaining changes. Absent if the whole file is selected. */
+    readonly partial?: { readonly selectedContent: string; readonly remainingContent: string };
+}
+
 export interface JjCommandOutput {
     stdout: string;
     stderr: string;
@@ -2631,13 +2639,17 @@ export class JjService {
      * Moves the changes in line ranges of a file from a revision to its parent.
      */
     async squashSelectionIntoParent(filePath: string, ranges: SelectionRange[], revision: string = '@'): Promise<void> {
-        await this.runOnSelection('squash', ['--into', `${revision}-`], { filePath, ranges, revision });
+        return this.runMutation(async () => {
+            const selection = await this.selectChanges(filePath, ranges, revision);
+            const args = ['--from', revision, '--into', `${revision}-`];
+            await this.runOnSelection('squash', args, selection, selection.allPaths);
+        });
     }
 
     /**
      * Moves the changes in line ranges of a file from a revision to `childRevision`, or to a new child
-     * without a description if `childRevision` is undefined. The revision must not have children in that case.
-     * Creating a new child preserves the revision even if it becomes empty.
+     * without a description if the revision has no children. `childRevision` must be one of the children
+     * if there are any. The content of the file in the child and its descendants stays the same.
      */
     async squashSelectionIntoChild(
         filePath: string,
@@ -2645,9 +2657,23 @@ export class JjService {
         revision: string,
         childRevision: string | undefined,
     ): Promise<void> {
-        const destinationArgs =
-            childRevision === undefined ? ['--insert-after', revision, '--keep-emptied'] : ['--into', childRevision];
-        await this.runOnSelection('squash', destinationArgs, { filePath, ranges, revision });
+        return this.runMutation(async () => {
+            const selection = await this.selectChanges(filePath, ranges, revision);
+            if (selection.partial) {
+                await this.keepRemainderAboveChild(
+                    selection,
+                    selection.partial.remainingContent,
+                    revision,
+                    childRevision,
+                );
+                return;
+            }
+            const destination =
+                childRevision === undefined
+                    ? ['--insert-after', revision, '--keep-emptied']
+                    : ['--into', childRevision];
+            await this.runOnSelection('squash', ['--from', revision, ...destination], selection, selection.allPaths);
+        });
     }
 
     /**
@@ -2656,55 +2682,117 @@ export class JjService {
      * even if the user's configuration silences jj. Requires jj 0.44.
      */
     async absorbSelection(filePath: string, ranges: SelectionRange[], revision: string): Promise<JjCommandOutput> {
-        return this.runOnSelection('absorb', ['--config', 'ui.quiet=false'], { filePath, ranges, revision });
+        return this.runMutation(async () => {
+            const selection = await this.selectChanges(filePath, ranges, revision);
+            const args = ['--config', 'ui.quiet=false', '--from', revision];
+            return this.runOnSelection('absorb', args, selection, [selection.path]);
+        });
     }
 
     /**
-     * Runs a command that moves changes out of `selection.revision`, restricted to the changes in
-     * `selection.ranges`: 0-indexed line ranges of the file in that revision.
-     * If the ranges contain every change of the file, its creation, deletion and mode move, too.
-     * Rejects if the ranges contain no changes.
+     * Finds the changes of a file in `ranges`: 0-indexed line ranges of the file in `revision`.
+     * Ranges that touch a change without lines (of a symlink, a binary file, a mode or a name) select the whole file.
+     * Rejects if the ranges contain no changes, or a part of a file that is not UTF-8 text.
      */
+    private async selectChanges(
+        filePath: string,
+        ranges: SelectionRange[],
+        revision: string,
+    ): Promise<SelectedChanges> {
+        const path = normalizeRepoSeparators(await this.toRepoRelative(filePath), this._pathPlatform);
+        const shouldSnapshotWorkingCopy = revision === '@';
+        let diffOutput: string;
+        try {
+            diffOutput = await this.runInternal('diff', ['--git', '-r', revision, '--', formatRootFileFileset(path)], {
+                useCachedSnapshot: !shouldSnapshotWorkingCopy,
+                trim: false,
+                label: 'selectChanges:diff',
+            });
+        } finally {
+            if (shouldSnapshotWorkingCopy) {
+                // Always invalidate after a snapshotting diff so caches populated at an
+                // earlier op head (or before a snapshot-only refresh/failed diff) cannot
+                // be mixed with the freshly snapshotted diff output.
+                await this.clearCache().catch((err) => this.logger.warn(`Warning: failed to clear cache: ${err}`));
+            }
+        }
+        if (diffOutput === '') {
+            throw new Error(t('The selection contains no changes.'));
+        }
+
+        const changes = await this.getChanges(revision);
+        const oldPath = changes.find((change) => change.path === path && change.status === 'renamed')?.oldPath;
+        const selection = { path, allPaths: oldPath === undefined ? [path] : [oldPath, path] };
+        if (!PatchHelper.hasSelectableLines(diffOutput)) {
+            return selection;
+        }
+
+        const { left: baseContent } = await this.getDiffContent(revision, oldPath ?? filePath);
+        const { right: fullContent } = await this.getDiffContent(revision, filePath);
+        const selectedContent = PatchHelper.applySelectedLines(baseContent, diffOutput, ranges);
+        if (selectedContent === fullContent) {
+            return selection;
+        }
+        if (selectedContent === baseContent) {
+            throw new Error(t('The selection contains no changes.'));
+        }
+        if (`${baseContent}${fullContent}`.includes('\uFFFD')) {
+            throw new Error(t('The file is not UTF-8 text. Select all of its changes to move it as a whole.'));
+        }
+        const remainingContent = PatchHelper.applySelectedLines(baseContent, diffOutput, ranges, { inverse: true });
+        return { ...selection, partial: { selectedContent, remainingContent } };
+    }
+
     private async runOnSelection(
         command: 'squash' | 'absorb',
-        destinationArgs: string[],
-        selection: { filePath: string; ranges: SelectionRange[]; revision: string },
+        args: string[],
+        { path, partial }: SelectedChanges,
+        affectedPaths: string[],
     ): Promise<JjCommandOutput> {
-        const { filePath, ranges, revision } = selection;
-        const label = `${command}Selection`;
-        return this.runMutation(async () => {
-            const repoRelPath = normalizeRepoSeparators(await this.toRepoRelative(filePath), this._pathPlatform);
-            const pathArgs = ['--', formatRootFileFileset(repoRelPath)];
-            const shouldSnapshotWorkingCopy = revision === '@';
-            let diffOutput: string;
-            try {
-                diffOutput = await this.runInternal('diff', ['--git', '-r', revision, ...pathArgs], {
-                    useCachedSnapshot: !shouldSnapshotWorkingCopy,
-                    trim: false,
-                    label: `${label}:diff`,
-                });
-            } finally {
-                if (shouldSnapshotWorkingCopy) {
-                    // Always invalidate after a snapshotting diff so caches populated at an
-                    // earlier op head (or before a snapshot-only refresh/failed diff) cannot
-                    // be mixed with the freshly snapshotted diff output.
-                    await this.clearCache().catch((err) => this.logger.warn(`Warning: failed to clear cache: ${err}`));
-                }
-            }
-            const { left: baseContent, right: fullContent } = await this.getDiffContent(revision, filePath);
-            const wantedContent = PatchHelper.applySelectedLines(baseContent, diffOutput, ranges);
-            if (diffOutput === '' || (wantedContent === baseContent && wantedContent !== fullContent)) {
-                throw new Error(t('The selection contains no changes.'));
-            }
+        const run = (toolArgs: string[]) =>
+            this.runInternalWithOutput(
+                command,
+                [...args, ...toolArgs, '--', ...affectedPaths.map(formatRootFileFileset)],
+                { isMutation: true, label: `${command}Selection` },
+            );
+        return partial ? this.withPartialDiffTool(partial.selectedContent, path, run) : run([]);
+    }
 
-            const run = (toolArgs: string[]) =>
-                this.runInternalWithOutput(
-                    command,
-                    ['--from', revision, ...destinationArgs, ...toolArgs, ...pathArgs],
-                    { isMutation: true, label },
-                );
-            return wantedContent === fullContent ? run([]) : this.withPartialDiffTool(wantedContent, repoRelPath, run);
-        });
+    /**
+     * Sets the file in `revision` to `remainingContent` and preserves its content in `childRevision`, or in a
+     * new child. `jj squash` would merge instead, which conflicts if selected and remaining lines are adjacent.
+     */
+    private async keepRemainderAboveChild(
+        { path }: SelectedChanges,
+        remainingContent: string,
+        revision: string,
+        childRevision: string | undefined,
+    ): Promise<void> {
+        const options = { isMutation: true, label: 'squashSelectionIntoChild' };
+        const fileset = formatRootFileFileset(path);
+        const setRemainder = (extraArgs: string[]) =>
+            this.withPartialDiffTool(remainingContent, path, (toolArgs) =>
+                this.runInternal('diffedit', ['-r', revision, ...extraArgs, ...toolArgs, '--', fileset], options),
+            );
+
+        if (childRevision === undefined) {
+            await this.runInternal('new', ['--no-edit', revision], options);
+        }
+        const hasOtherChildren = childRevision !== undefined && (await this.getChildren(revision)).length > 1;
+        if (!hasOtherChildren) {
+            await setRemainder(['--restore-descendants']);
+            return;
+        }
+
+        const [child] = await this.getLog({ revision: childRevision, limit: 1, omitChanges: true });
+        await setRemainder([]);
+        try {
+            const args = ['--from', child.commit_id, '--into', childRevision, '--', fileset];
+            await this.runInternal('restore', args, options);
+        } catch (error: unknown) {
+            await this.runInternal('undo', [], options);
+            throw error;
+        }
     }
 
     /**
