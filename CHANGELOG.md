@@ -1,24 +1,15 @@
 # Changelog
 
-## ATM mod (based on 4.1.0)
+## ATM mod 4.2.0
 
 ### Features
 
-- **GitHub Pull Requests extension**:
-    - Connect `jj` repositories to the GitHub Pull Requests extension: list, check out, review, comment on, create and merge pull requests. The nearest bookmark at or below `@` acts as the current branch.
-    - Check out pull requests with `jj new`, so the current change stays intact. Pulling rebases the changes above the bookmark onto its new commit.
-- **Blame**:
-    - Show the author, age and description of the change that introduced the current line. Add the `jj-view.showCurrentLineBlame` setting to turn it off.
 - **Diffs**:
     - Add `Squash Selection into Child` and `Absorb Selection` to the context menu of diffs and to the command palette, which now also has `Squash Selection into Parent`. With nothing selected, they move all adjacent changed lines at the cursor.
     - Add buttons to squash a hunk into a child and to absorb it to the popup that opens from the change bar of an editor.
-- **JJ Log**:
-    - Make rows compact: 22 px instead of 28 px, and 38 px instead of 48 px with a pull request.
 
 ### Fixes
 
-- **File Watcher**:
-    - Stop the `"watch"` mode from freezing all extensions on Linux (`x64`, `arm64` and `arm`, with `glibc` 2.17 or later or with `musl`).
 - **Squash Selection into Parent**:
     - Offer it according to the parent of the revision in the diff instead of the parent of `@`, and only on the right side of the diff, where the line numbers are right.
     - Keep CRLF line endings and a missing final newline intact.
@@ -28,6 +19,23 @@
     - Keep the executable bit, also when editing a file of another revision in a diff.
     - Move a selection of a renamed file together with the renaming, and a changed symlink as a whole.
     - Refuse a part of a file that is not UTF-8 text instead of corrupting it.
+
+## ATM mod 4.1.0 (based on JJ View 4.1.0)
+
+### Features
+
+- **GitHub Pull Requests extension**:
+    - Connect `jj` repositories to the GitHub Pull Requests extension: list, check out, review, comment on, create and merge pull requests. The nearest bookmark at or below `@` acts as the current branch.
+    - Check out pull requests with `jj new`, so the current change stays intact. Pulling rebases the changes above the bookmark onto its new commit.
+- **Blame**:
+    - Show the author, age and description of the change that introduced the current line. Add the `jj-view.showCurrentLineBlame` setting to turn it off.
+- **JJ Log**:
+    - Make rows compact: 22 px instead of 28 px, and 38 px instead of 48 px with a pull request.
+
+### Fixes
+
+- **File Watcher**:
+    - Stop the `"watch"` mode from freezing all extensions on Linux (`x64`, `arm64` and `arm`, with `glibc` 2.17 or later or with `musl`).
 - **Comments**:
     - Keep JJ View's comment buttons out of the comments of other extensions.
 
